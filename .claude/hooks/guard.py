@@ -16,6 +16,7 @@ SECRET_FILE_PATTERNS = [r"(^|/)\.env(\.[^/]*)?$", r"\.pem$", r"\.key$", r"(^|/)i
 PROTECTED_BRANCHES = {"main", "master"}
 # Split a shell line into separate commands: `a && b`, `a; b`, `a | b`, `$(b)`, new lines, ...
 COMMAND_SEPARATORS = r"&&|\|\||[;|&\n()`]|\$\("
+SHELL_OPERATORS = "();<>|&`"
 # git's own options that take a value (`git -C <dir> push`)
 GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
 # `git push` options that take a value (`git push -o <option> origin main`)
@@ -45,16 +46,35 @@ def current_branch(folder=None):
         return ""
 
 
+def shell_commands(command):
+    """Split a shell line into its separate commands, as lists of words.
+
+    Operators (`&&`, `;`, `|`, `$(`, ...) only count outside quotes, so a quoted
+    `'/tmp/a&b.git'` stays one word.
+    """
+    lexer = shlex.shlex(command.replace("\n", " ; "), posix=True, punctuation_chars=SHELL_OPERATORS)
+    lexer.whitespace_split = True
+    words = []
+    try:
+        for token in lexer:
+            if token and all(ch in SHELL_OPERATORS for ch in token):
+                yield words
+                words = []
+            else:
+                words.append(token)
+    except ValueError:  # unbalanced quotes: fall back to a plain split, which errs on the side of blocking
+        for part in re.split(COMMAND_SEPARATORS, command):
+            yield part.split()
+        return
+    yield words
+
+
 def git_push_calls(command):
     """Find every `git push` in a shell line, even when it is chained after another command.
 
     Yields (arguments after `push`, folder given with `git -C`, or None).
     """
-    for part in re.split(COMMAND_SEPARATORS, command):
-        try:
-            words = shlex.split(part)
-        except ValueError:  # unbalanced quotes: fall back to plain spaces
-            words = part.split()
+    for words in shell_commands(command):
         for i, word in enumerate(words):
             if os.path.basename(word) != "git":
                 continue
