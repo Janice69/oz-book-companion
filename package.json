@@ -1,0 +1,26 @@
+{
+  "name": "sherlock-solve-the-case",
+  "private": true,
+  "type": "module",
+  "description": "A detective game built on The Adventures of Sherlock Holmes, running on Cloudflare Workers AI.",
+  "scripts": {
+    "build:cases": "node scripts/build-cases.mjs",
+    "dev": "npm run build:cases && wrangler dev",
+    "typecheck": "npm run build:cases && tsc --noEmit",
+    "lint": "eslint .",
+    "test": "npm run build:cases && vitest run",
+    "check-deploy": "npm run build:cases && wrangler deploy --dry-run --outdir .wrangler/dry-run",
+    "deploy": "npm run build:cases && wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
+  }
+}

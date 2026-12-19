@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Victorian London rooftops at night, with Big Ben and gas lamps">
+  <style>.lamp{animation:flicker 4s infinite}.lamp-2{animation-delay:1.7s}@keyframes flicker{0%,100%{opacity:1}45%{opacity:.85}50%{opacity:.6}55%{opacity:.9}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b1712" stop-opacity="0"/>
+      <stop offset="1" stop-color="#1b1712" stop-opacity=".08"/>
+    </linearGradient>
+    <radialGradient id="glow" r=".5"><stop offset="0" stop-color="#f6d58e" stop-opacity=".9"/><stop offset="1" stop-color="#f6d58e" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1200" height="220" fill="url(#sky)"/>
+  <circle cx="980" cy="52" r="26" fill="#f6e6bd" opacity=".9"/>
+  <circle cx="991" cy="46" r="24" fill="#f3ead7" opacity=".95"/>
+  <!-- far rooftops -->
+  <path fill="#1b1712" opacity=".18" d="M0 150h60v-30h40v30h30v-50h20v-14h8v14h22v50h50v-22h70v22h40v-60h30v60h60v-34h50v34h40l20-40 20 40h60v-28h80v28h40v-46h12v-10h6v10h12v46h60v-36h70v36h50v-30h60v30h80v-20h70v20h40v70H0z"/>
+  <!-- Big Ben -->
+  <g fill="#1b1712" opacity=".55">
+    <rect x="802" y="60" width="34" height="130"/>
+    <path d="M796 64h46l-23-44z"/>
+    <rect x="816" y="4" width="6" height="18"/>
+    <circle cx="819" cy="86" r="11" fill="#f6d58e" opacity=".55"/>
+  </g>
+  <!-- near rooftops with chimneys -->
+  <path fill="#1b1712" opacity=".75" d="M0 190h40v-40h14v-14h10v14h40v24h60v-36h12v-10h10v10h30v36h70v-18h50l30-30 30 30v18h60v-44h16v-12h10v12h50v44h40v-26h90v26h60v-50h14v-12h10v12h40v50h60v-30h60v30h40v-20h16v-12h10v12h44v20h50v-34h60v34h40v40H0z"/>
+  <!-- gas lamps -->
+  <g class="lamp">
+    <circle cx="150" cy="150" r="34" fill="url(#glow)"/>
+    <path d="M148 154h4v66h-4z M141 140h18l-3 14h-12z" fill="#1b1712"/>
+  </g>
+  <g class="lamp lamp-2">
+    <circle cx="1080" cy="150" r="34" fill="url(#glow)"/>
+    <path d="M1078 154h4v66h-4z M1071 140h18l-3 14h-12z" fill="#1b1712"/>
+  </g>
+</svg>

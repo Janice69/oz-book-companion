@@ -1,0 +1,18 @@
+{
+  // Cloudflare Worker: serves the game page from public/ and the game API from src/.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sherlock-solve-the-case",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "ai": { "binding": "AI" },
+  // Limits each visitor's AI questions, to protect the free Workers AI allowance.
+  "ratelimits": [
+    { "name": "QUESTION_LIMITER", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }
+  ],
+  "vars": {
+    // Any Workers AI text model can go here: https://developers.cloudflare.com/workers-ai/models/
+    "AI_MODEL": "@cf/meta/llama-4-scout-17b-16e-instruct"
+  },
+  "observability": { "enabled": true }
+}

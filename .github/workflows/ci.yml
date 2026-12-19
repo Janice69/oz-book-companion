@@ -31,24 +31,33 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-          cache: pip
+
+      - name: Lint the safety hooks
+        run: pip install ruff==0.17.* && ruff check .claude
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
 
       - name: Install
-        # The CPU-only PyTorch build is ~200 MB instead of ~2.5 GB for the GPU one.
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
-          pip install pytest==9.* ruff==0.17.* pip-audit
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
 
       - name: Lint
-        run: ruff check .
+        run: npm run lint
 
       - name: Unit and API tests
-        # Uses a stand-in model; the real-model check (check_chatbot.py) is run by hand.
-        run: python -m pytest -q
+        # Workers AI is replaced by a stand-in, so no Cloudflare account is needed.
+        run: npm test
+
+      - name: Worker builds and its settings are valid
+        run: npm run check-deploy
 
       - name: Dependency vulnerabilities
-        run: pip-audit -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+        run: npm audit --audit-level=high
 
       - name: Auto-merge gate tests
         # The rules that decide which agent PRs merge by themselves (.github/scripts/automerge_gate.py).

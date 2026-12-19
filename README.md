@@ -1,98 +1,75 @@
-# Oz Book Companion
+# Solve the Case: a Sherlock Holmes detective game
 
-A small, local RAG chatbot for *The Wonderful Wizard of Oz*. Ask a question in everyday language, get an answer based on the book, and open the cited chapter passage to check the evidence.
+Question the people from three real Sherlock Holmes stories, collect clues in your notebook,
+and name the culprit. The characters are played by AI, but they can only draw on what happens
+in Arthur Conan Doyle's text, so every clue you find is quoted from the book.
 
-This is a learning and portfolio project. The browser interface uses HTML, CSS, and JavaScript; a Python API retrieves passages and runs the AI models locally. It does not require a hosted AI service or an API key.
+A learning and portfolio project, built with AI agents (see below) and running on Cloudflare.
 
-## What it does
+## How a case plays
 
-- Splits the book into chapter-aware passages.
-- Finds relevant passages using both meaning-based search and word matching.
-- Uses an extractive reader to locate a likely answer in the retrieved text.
-- Uses FLAN-T5 to phrase an answer using the question and book evidence.
-- Shows the supporting chapter and passage in the chat.
-- Declines when it cannot find enough evidence.
-- Includes a plain-language [How RAG works](http://127.0.0.1:8000/how-rag) page.
+1. **Open a case file**: *The Blue Carbuncle*, *The Speckled Band* or *The Red-Headed League*.
+2. **Interrogate** the people involved. You have 10 questions. The guilty one lies.
+3. **Notebook**: when someone lets a clue slip, it is written down with the line from the story.
+4. **Accuse**: name the culprit and say how you know. You score up to 40 for the right person and
+   up to 60 for naming the key clues, then see what really happened.
 
-## Run locally on Windows
-
-Open PowerShell and run:
-
-```powershell
-cd oz-book-companion
-powershell -ExecutionPolicy Bypass -File .\start.ps1
-```
-
-Then open [http://127.0.0.1:8000](http://127.0.0.1:8000). The first run installs the Python packages, prepares `passages.json`, and downloads the model files from Hugging Face. It also creates a local embedding cache. The first setup needs an internet connection and may take a while; subsequent runs use the downloaded files. Stop the server with **Ctrl+C** in PowerShell.
-
-If package installation was interrupted, run:
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
-```
-
-## How the pieces fit
+## How it works
 
 ```mermaid
 flowchart LR
-    Book[Wizard of Oz text] --> Split[Split into chapters and passages]
-    Split --> JSON[passages.json]
-    JSON --> Vectors[Local passage vectors]
-    Question[Your question] --> Browser[Browser chat]
-    Browser -->|JSON request| API[FastAPI]
-    API --> RAG[Python RAG]
-    Vectors --> Search[Find likely passages]
-    JSON --> Search
-    RAG --> Search
-    Search --> Reader[Reader selects evidence]
-    Reader --> Model[FLAN-T5 phrases an answer]
-    Model --> Result[Answer and chapter source]
-    Result --> API
-    API -->|JSON response| Browser
+    Book[The Adventures of Sherlock Holmes<br>public domain text] --> Build[build-cases.mjs<br>story up to the reveal, in passages]
+    Cases[cases/cases.json<br>suspects, clues, solutions] --> Build
+    Build --> Worker
+    Player[Player's question] --> Page[Game page<br>public/]
+    Page -->|/api/ask| Worker[Cloudflare Worker<br>src/]
+    Worker --> Search[Find the 3 most relevant passages<br>BM25 search]
+    Search --> Prompt[Character prompt<br>what they know, what they hide]
+    Prompt --> AI[Workers AI model]
+    AI --> Worker
+    Worker -->|answer + clues found| Page
 ```
 
-All model steps currently run locally on the computer running Python. This is not yet a public deployment. Hosting the site on Cloudflare would require changing how the backend runs AI inference.
+- **Retrieval-augmented generation (RAG):** for each question, the Worker searches the story for
+  the most relevant passages and gives them to the AI with the character's brief, so answers stay
+  grounded in the book. Suspects only see the story *before* Holmes reveals the answer.
+- **Deterministic game rules:** clues, the question budget and scoring are plain code with unit
+  tests, not AI judgement, so the game is fair and repeatable.
+- **Guardrails:** question length limits, a per-visitor rate limit, and characters that refuse
+  to step out of role.
 
-## Project files
+## Run it yourself
 
-- `app.py` — FastAPI routes for the pages, readiness check, and chat API.
-- `rag.py` — passage retrieval, evidence selection, and local answer generation.
-- `split_chapters.py` — finds each chapter and title in the book text.
-- `split_passages.py` — creates overlapping 180-word passages, keeping chapter boundaries.
-- `passages.json` — prepared text passages with chapter and title metadata.
-- `static/` — browser pages, styling, chat JavaScript, and the Oz illustration.
-- `AI_COACH_GUIDE.md` — a plain-language architecture guide for learning the project.
+You need Node.js 22 and a free Cloudflare account (for Workers AI).
 
-## Try the checks
-
-Run the API tests:
-
-```powershell
-.\.venv\Scripts\python.exe -m unittest test_app -v
+```bash
+npm install
+npx wrangler login   # once
+npm run dev          # http://localhost:8787
 ```
 
-Run the model-backed quality check (this loads the real local models):
+| Command | What it does |
+|---|---|
+| `npm test` | Unit and API tests (AI replaced by a stand-in; no account needed) |
+| `npm run typecheck` / `npm run lint` | TypeScript and ESLint checks |
+| `npm run check-deploy` | Builds the Worker and checks its settings without deploying |
+| `npm run deploy` | Deploys to Cloudflare (CI does this on every merge to `main`) |
 
-```powershell
-.\.venv\Scripts\python.exe check_chatbot.py
-```
+The AI model is a setting (`AI_MODEL` in `wrangler.jsonc`), so it can be swapped for any
+[Workers AI text model](https://developers.cloudflare.com/workers-ai/models/).
 
-The quality check asks four book questions and checks that the answers mention expected evidence, then checks that an unrelated question is declined.
+## Adding a case
 
-## Models and limits
-
-- [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) creates vectors for semantic search.
-- [MiniLM SQuAD2 reader](https://huggingface.co/deepset/minilm-uncased-squad2) looks for an answer span in passages.
-- [FLAN-T5 base](https://huggingface.co/google/flan-t5-base) generates a short answer from the supplied evidence.
-
-The models run on the local CPU. This keeps the demo independent of an API key, but answers may be slow and the small generator can miss details or phrase a response poorly. A cited passage is useful evidence, but readers should still check it. Questions work best when they ask directly about people, places, or events in the book. The conversation is held in the browser and is cleared when refreshed or when **New chat** is selected.
-
-The included text file retains its Project Gutenberg attribution and license information. The story text is used for this book companion.
+Add an entry to `cases/cases.json`: the story's start and end headings, the line where the
+reveal begins, the suspects, clues with an exact quote from the story, and the solution. The
+build checks that every quote really is in the story.
 
 ## Built with AI agents
 
 This repo uses an agentic workflow: guardrails and stage commands for Claude Code in
 `.claude/`, the rules agents follow in `CLAUDE.md`, and CI that re-checks every pull request.
 Opening a GitHub issue with the `claude` label hands it to an agent, which opens a pull
-request for review. See [HOW-TO-USE.md](HOW-TO-USE.md).
+request for review. See [docs/workflow.md](docs/workflow.md) and [HOW-TO-USE.md](HOW-TO-USE.md).
 
+The earlier version of this repo, a question-answering bot for *The Wonderful Wizard of Oz*
+with local models, is in the git history.

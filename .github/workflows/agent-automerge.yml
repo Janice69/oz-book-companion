@@ -2,10 +2,10 @@
 #
 # After CI or the Claude review finishes, .github/scripts/automerge_gate.py looks at the PR and
 # merges it by itself ONLY if: the agent (claude[bot]) opened it, every check passed (CI and the
-# AI review's "pass" verdict), and it changes nothing on the "ask the owner first" list:
-# GitHub workflows, agent rules and safety hooks, secrets and sign-in, deployment and hosting,
-# database structure or data deletion, dependencies, the licence. Those get the `needs-approval`
-# label and a comment, and wait for the owner. PRs you open yourself are never auto-merged.
+# AI review's "pass" verdict), and it changes nothing critical: secrets, sign-in and permissions,
+# the safety guardrails, deleting data or repos, visibility, production hosting, new dependencies
+# or major upgrades (full list in docs/afk.md). Those get the `needs-approval` label and a
+# comment, and wait for the owner. PRs you open yourself are never auto-merged.
 #
 # This runs the copy of the gate on main, so a pull request can't change the rules for itself.
 # To turn auto-merge off, disable this workflow in the Actions tab.
@@ -42,7 +42,7 @@ jobs:
           # Check runs that must pass: CI's job and the Claude review's job.
           REQUIRED_CHECKS: "checks,review"
           # Workflows to start after a merge (a merge made here doesn't trigger "on: push").
-          AFTER_MERGE_WORKFLOWS: ""
+          AFTER_MERGE_WORKFLOWS: "deploy.yml"
           # This repo's own sensitive files the built-in list can't guess (regexes, comma-separated).
           EXTRA_SENSITIVE_PATHS: ""
         run: python3 .github/scripts/automerge_gate.py
