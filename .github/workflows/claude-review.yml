@@ -1,0 +1,75 @@
+# Agent code review: Claude reviews every pull request against CLAUDE.md, CODING_STANDARDS.md,
+# DEFINITION_OF_DONE.md and the linked issue, and leaves comments. It never approves or merges.
+# It ends with a verdict, and this check only passes when the verdict is "pass":
+#   pass            → the check is green (agent-automerge.yml may then merge an agent's PR)
+#   changes_needed  → the check fails, and nothing merges
+#   needs_owner     → the check is green but the PR gets the `needs-approval` label: the owner decides
+# Uses the same CLAUDE_CODE_OAUTH_TOKEN secret as claude.yml.
+name: Claude review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Run Claude review
+        id: review
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Pull requests opened by the issue agent come from the Claude app.
+          allowed_bots: "claude[bot]"
+          track_progress: true
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Review this pull request the way .claude/commands/review.md describes, for an owner who is not a software engineer.
+            Check it against: the issue it closes (its acceptance criteria), CLAUDE.md, CODING_STANDARDS.md and DEFINITION_OF_DONE.md.
+            Focus on: correctness, security (permission checks, no secrets, user input treated as data), tests that really test the behaviour, and no weakened or skipped tests.
+            Put specific problems in inline comments. Finish with one top-level comment: a plain-English verdict, the must-fix list, then nice-to-haves.
+            Do not approve, merge or push.
+
+            Then give your verdict:
+            - "pass": ready to merge, no must-fix items.
+            - "changes_needed": at least one must-fix item.
+            - "needs_owner": the code may be fine, but the owner should decide (it changes what users see in a big way, costs money, deletes or exposes data, or you are unsure).
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh issue view:*)"
+            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["pass","changes_needed","needs_owner"]},"reason":{"type":"string"}},"required":["verdict","reason"]}'
+
+      - name: Verdict
+        env:
+          RESULT: ${{ steps.review.outputs.structured_output }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          verdict=$(printf '%s' "$RESULT" | jq -r '.verdict // empty' 2>/dev/null || true)
+          reason=$(printf '%s' "$RESULT" | jq -r '.reason // empty' 2>/dev/null || true)
+          echo "Verdict: ${verdict:-none}. ${reason}"
+          case "$verdict" in
+            pass) exit 0 ;;
+            needs_owner)
+              gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --add-label needs-approval
+              exit 0 ;;
+            *) echo "::error::The AI review did not pass (${verdict:-no verdict})."; exit 1 ;;
+          esac

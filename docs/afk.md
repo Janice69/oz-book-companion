@@ -38,6 +38,23 @@ The agent runs in a sandbox away from your laptop, then opens a pull request:
 - **Claude Code cloud sessions or `/schedule`:** start the run from the Claude app.
 
 
+## Auto-merge, and what still needs you
+`.github/workflows/agent-automerge.yml` merges the agent's own pull requests by itself once CI
+passes and the Claude review ("Claude review") gives a "pass" verdict.
+It never merges:
+- **a PR you opened yourself**: you merge those;
+- **anything on the "ask the owner first" list**: GitHub workflows, the agent's rules and safety
+  hooks (`.claude/`, `CLAUDE.md`), secrets and sign-in code, deployment and hosting files, database
+  structure or data deletion, dependencies (`package.json`, `requirements.txt`, …) and the licence.
+  These get the **`needs-approval`** label, you're assigned, and a comment says why. Review and
+  merge them yourself;
+- **a PR the AI reviewer flags** as "changes needed" (its check fails) or "owner should decide"
+  (it adds `needs-approval`).
+
+The list lives in `.github/scripts/automerge_gate.py` (`SENSITIVE_PATHS`), with tests in
+`.github/scripts/tests/`. Changing it is itself on the list. To switch auto-merge off, disable the
+"Agent auto-merge" workflow in the repository's **Actions** tab.
+
 ## Limits (from /sdlc)
 At most 3 test-fix attempts, 2 review rounds, about 3 hours, or 40 commits per run. Hitting
 any limit stops the run and writes what's left to `run-summary.md`.

@@ -1,0 +1,46 @@
+# Auto-merge for the agent's pull requests, with a guardrail.
+#
+# After CI or the Claude review finishes, .github/scripts/automerge_gate.py looks at the PR and
+# merges it by itself ONLY if: the agent (claude[bot]) opened it, every check passed (CI and the
+# AI review's "pass" verdict), and it changes nothing on the "ask the owner first" list:
+# GitHub workflows, agent rules and safety hooks, secrets and sign-in, deployment and hosting,
+# database structure or data deletion, dependencies, the licence. Those get the `needs-approval`
+# label and a comment, and wait for the owner. PRs you open yourself are never auto-merged.
+#
+# This runs the copy of the gate on main, so a pull request can't change the rules for itself.
+# To turn auto-merge off, disable this workflow in the Actions tab.
+name: Agent auto-merge
+
+on:
+  workflow_run:
+    workflows: ["CI", "Claude review"]
+    types: [completed]
+
+concurrency:
+  group: agent-automerge-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      checks: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Merge if safe, or ask the owner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          AGENT_AUTHORS: "claude[bot]"
+          # Check runs that must pass: CI's job and the Claude review's job.
+          REQUIRED_CHECKS: "checks,review"
+          # Workflows to start after a merge (a merge made here doesn't trigger "on: push").
+          AFTER_MERGE_WORKFLOWS: ""
+        run: python3 .github/scripts/automerge_gate.py

@@ -49,3 +49,7 @@ jobs:
 
       - name: Dependency vulnerabilities
         run: pip-audit -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+
+      - name: Auto-merge gate tests
+        # The rules that decide which agent PRs merge by themselves (.github/scripts/automerge_gate.py).
+        run: python3 -m unittest discover -s .github/scripts/tests -v
