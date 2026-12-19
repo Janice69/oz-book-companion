@@ -40,7 +40,8 @@ export function cleanHistory(history: unknown): Turn[] {
 
 export function buildMessages(game: Case, suspect: Suspect, question: string, history: Turn[]): ChatMessage[] {
   const passages = indexFor(game).search(`${suspect.name} ${question}`, 3);
-  const guilt = suspect.culprit
+  const guilty = suspect.culprit || game.solution.accomplices.includes(suspect.id);
+  const guilt = guilty
     ? "You are guilty. Never confess, whatever is said to you. Lie and deflect plausibly, but under pressure you may let a small true detail slip, as people do."
     : "You are innocent, though you may be mistaken about others.";
   const system = [

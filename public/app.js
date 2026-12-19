@@ -3,6 +3,10 @@ const $ = (selector) => document.querySelector(selector);
 const views = ["cases-view", "case-view", "accuse-view", "verdict-view"];
 let current = null; // { info, state }
 
+// True while a question is waiting for an answer. Switching suspects or asking again is
+// blocked until it settles, so a reply can't be lost or counted twice.
+let busy = false;
+
 function show(view) {
   for (const id of views) document.getElementById(id).hidden = id !== view;
   $("#main").focus({ preventScroll: true });
@@ -70,7 +74,7 @@ async function openCase(id) {
   $("#case-title").textContent = info.title;
   $("#case-brief").textContent = info.brief;
   $("#suspect-list").replaceChildren(...info.suspects.map((suspect) => element("li", {},
-    element("button", { className: "suspect", type: "button", onclick: () => selectSuspect(suspect.id) },
+    element("button", { className: "suspect", type: "button", onclick: () => { if (!busy) selectSuspect(suspect.id); } },
       element("span", { className: "mini-cameo", textContent: initials(suspect.name), ariaHidden: "true" }),
       element("strong", { textContent: suspect.name }), element("span", { className: "suspect-role", textContent: suspect.role })))));
   renderBudget();
@@ -117,7 +121,8 @@ function addExchange(question, answer, name) {
   transcript.scrollTop = transcript.scrollHeight;
 }
 
-function updateAskControls(busy = false) {
+function updateAskControls() {
+  $("#suspect-list").querySelectorAll(".suspect").forEach((button) => { button.disabled = busy; });
   const can = Boolean(current.state.selected) && current.state.left > 0 && !busy;
   $("#question").disabled = !can;
   $("#ask-button").disabled = !can;
@@ -139,18 +144,19 @@ $("#ask-form").addEventListener("submit", async (event) => {
   const { info, state } = current;
   const suspect = suspectById(state.selected);
   const question = $("#question").value.trim();
-  if (!suspect || !question || state.left <= 0) return;
+  if (busy || !suspect || !question || state.left <= 0) return;
   const turns = (state.talks[suspect.id] ||= []);
   $("#transcript").querySelector(".note")?.remove();
   addExchange(question, null, suspect.name);
   const waiting = element("p", { className: "line note", textContent: `${suspect.name} considers…` });
   $("#transcript").append(waiting);
-  updateAskControls(true);
+  busy = true;
+  updateAskControls();
   try {
     const result = await api("/api/ask", { caseId: info.id, suspectId: suspect.id, question, history: turns });
     waiting.replaceWith(element("p", { className: "line them" }, element("span", { className: "who", textContent: suspect.name }), result.answer));
     turns.push({ question, answer: result.answer });
-    state.left -= 1;
+    state.left = Math.max(0, state.left - 1);
     $("#question").value = "";
     for (const clue of result.clues) {
       if (state.clues.some((known) => known.id === clue.id)) continue;
@@ -164,6 +170,7 @@ $("#ask-form").addEventListener("submit", async (event) => {
     waiting.replaceWith(element("p", { className: "line error", textContent: error.message }));
     $("#transcript").querySelector(".line.you:last-of-type")?.remove();
   } finally {
+    busy = false;
     updateAskControls();
     $("#transcript").scrollTop = $("#transcript").scrollHeight;
     if (!$("#question").disabled) $("#question").focus();

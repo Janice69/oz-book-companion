@@ -26,6 +26,14 @@ describe("suspect prompts", () => {
     expect(innocent).toContain("You are innocent");
   });
 
+  it("treats an accomplice as guilty too", () => {
+    const league = findCase("red-headed-league")!;
+    const ross = league.suspects.find((s) => s.id === "duncan-ross")!;
+    const prompt = buildMessages(league, ross, "Why was the League closed?", [])[0]!.content;
+    expect(prompt).toContain("Never confess");
+    expect(prompt).not.toContain("You are innocent");
+  });
+
   it("includes retrieved story passages and prior turns", () => {
     const messages = buildMessages(band, helen, "Tell me about the whistle", [{ question: "Hello", answer: "Good day." }]);
     expect(messages[0]!.content).toMatch(/\[1\] .*whistle/is);
