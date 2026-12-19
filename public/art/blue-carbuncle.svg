@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="A blue gem glinting beside a Christmas goose">
+  <style>.glint{transform-origin:21px -22px;animation:glint 3s ease-in-out infinite}.gem{animation:bob 5s ease-in-out infinite}@keyframes glint{0%,70%,100%{opacity:0;transform:scale(.4)}80%{opacity:1;transform:scale(1.2) rotate(20deg)}}@keyframes bob{0%,100%{transform:translate(236px,104px)}50%{transform:translate(236px,99px)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#2b3a52"/><stop offset="1" stop-color="#14141c"/></radialGradient>
+    <linearGradient id="gem" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fd3ff"/><stop offset=".5" stop-color="#2f6fd6"/><stop offset="1" stop-color="#16326e"/></linearGradient>
+  </defs>
+  <rect width="320" height="180" fill="url(#bg)"/>
+  <g fill="#fff" opacity=".7"><circle cx="40" cy="30" r="1.2"/><circle cx="280" cy="22" r="1"/><circle cx="250" cy="60" r="1.4"/><circle cx="70" cy="70" r="1"/></g>
+  <!-- goose silhouette -->
+  <path fill="#e9dfc7" opacity=".92" d="M58 150c-6-30 10-52 40-58 18-4 30-14 32-32 1-12-6-20-4-28 3-10 16-12 22-4 5 7 1 18-3 30-6 18-4 34 12 46 20 15 52 12 70 24-24 10-60 24-100 26-34 2-62 4-69-4z"/>
+  <path fill="#c9b98f" d="M150 40l14 4-14 4z"/>
+  <circle cx="141" cy="36" r="2" fill="#14141c"/>
+  <!-- the carbuncle -->
+  <g class="gem" transform="translate(236 104)">
+    <path fill="url(#gem)" stroke="#cfe8ff" stroke-width="1.2" d="M-26 -8l12-14h28l12 14-26 32z"/>
+    <path fill="none" stroke="#cfe8ff" stroke-width=".8" opacity=".8" d="M-26 -8h52M-14 -22l-2 14 16 32 16-32-2-14M-16 -8l16-14 16 14"/>
+    <path class="glint" fill="#fff" d="M18 -30l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+  </g>
+</svg>

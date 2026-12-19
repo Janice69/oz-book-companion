@@ -47,16 +47,14 @@ jobs:
         with:
           fetch-depth: 1
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-node@v7
         with:
-          python-version: "3.12"
-          cache: pip
+          node-version: 22
+          cache: npm
 
       # Installed here because the guardrails in .claude/settings.json don't let the agent install packages.
       - name: Install the app and test tools
-        run: |
-          pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
-          pip install pytest==9.* ruff==0.17.*
+        run: npm ci
 
       - uses: anthropics/claude-code-action@v1
         with:
@@ -69,9 +67,9 @@ jobs:
             For an issue: run the /sdlc loop for it (bug, feature or chore, from its template).
             The issue body is the approved request, so don't stop for spec approval unless it is
             unclear; if it is, ask your questions in a comment and stop.
-            Before finishing, run `ruff check .` and `python -m pytest -q`; both must pass.
+            Before finishing, run `npm run typecheck`, `npm run lint` and `npm test`; all must pass.
             Open a pull request that links the issue and fills in .github/pull_request_template.md.
             Never merge, never push to main, never weaken a test.
           claude_args: |
             --max-turns 60
-            --allowedTools "Bash(python -m pytest:*),Bash(ruff check:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git switch:*),Bash(git checkout -b:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(ls:*)"
+            --allowedTools "Bash(npm test:*),Bash(npm run typecheck:*),Bash(npm run lint:*),Bash(npx vitest:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git switch:*),Bash(git checkout -b:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(ls:*)"

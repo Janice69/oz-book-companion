@@ -3,32 +3,35 @@
 <!-- STARTER: /design keeps this up to date. Keep it to one page. -->
 
 ## In one sentence
-A FastAPI web server that serves a plain HTML/JS chat page and answers questions with local AI models over passages from one public domain book. No database, no sign-in, no outside AI service.
+One Cloudflare Worker serves the game page (static files in `public/`) and a small JSON API (`src/`) that asks a Workers AI model to play each character, grounded in passages of the original story. No database, no sign-in.
 
 ## Parts
 | Part | What it does | Where in the code |
 |---|---|---|
-| <Web front end> | <Pages people use> | `<src/app/>` |
-| <API> | <Reads and saves data, checks permissions> | `<src/app/api/>` |
-| <Database> | <Stores records> | `<prisma/schema.prisma>` |
-| <Sign-in> | <Who the user is> | `<…>` |
+| Game page | Case list, interviews, notebook, accusation, verdict | `public/` |
+| API | `GET /api/cases`, `POST /api/ask`, `POST /api/accuse` | `src/index.ts` |
+| Game rules | Prompts, clue detection, scoring, what the browser may see | `src/game.ts` |
+| Search | BM25 keyword search over a story's passages | `src/search.ts` |
+| Case content | Suspects, clues and solutions, checked against the book at build time | `cases/`, `scripts/build-cases.mjs` |
 
 ## How a request flows
-<Browser → sign-in check → API route → database → response. Note anything unusual.>
+Browser → `POST /api/ask` → rate limit per visitor → find 3 story passages for the question → build the character prompt (what they know; the culprit's secret) → Workers AI → tidy the answer → match clue triggers → answer and new clues back to the browser. Game progress lives in the browser's session storage; the Worker keeps nothing.
 
 ## Outside services
 | Service | Why | Data sent |
 |---|---|---|
-| Hugging Face Hub | Downloads the model files on first run | Nothing from users; only model download requests |
+| Cloudflare Workers AI | Plays the characters | The player's question and up to 6 earlier turns with that character; not stored by the app |
+| Google Fonts | Victorian typefaces | Standard font requests from the browser |
 
 ## Security and threat model
 <!-- Updated by /design for every feature that changes data, sign-in or outside services. -->
 | What could go wrong | How we prevent it |
 |---|---|
-| Someone sees data they shouldn't | <Server-side permission check on every route> |
-| Secrets leak | <Environment variables only; secret scan in CI> |
-| Fake or tampered input | <Server-side validation> |
-| <…> | <…> |
+| Players read the answer from the network | Secrets, culprit and solution never leave the Worker before an accusation (`publicCase`, tested) |
+| Someone runs up the Workers AI bill | Per-visitor rate limit (20 questions a minute), 300-character questions, 180-token answers, short history |
+| Prompt injection ("ignore your instructions") | Characters are told to stay in role; game rules and scoring are code, so a broken character can't change a score |
+| Secrets leak | No secrets in the Worker; Cloudflare token only in GitHub secrets; secret scan in CI |
+| Fake or tampered input | Every field validated server-side; unknown cases and suspects rejected |
 
 ## Key decisions
 See `docs/adr/`.

@@ -1,7 +1,8 @@
-# Oz Book Companion
+# Solve the Case: a Sherlock Holmes game
 
-A small local RAG chatbot for *The Wonderful Wizard of Oz*: ask a question, get an answer
-from the book with the chapter passage it came from. A learning and portfolio project.
+A detective game on *The Adventures of Sherlock Holmes* (public domain): players question
+AI-played characters, collect clues quoted from the book, and accuse the culprit. A learning and
+portfolio project, deployed on Cloudflare Workers.
 
 ## The owner
 
@@ -13,17 +14,18 @@ Add new technical terms to `docs/learning/glossary.md`.
 
 | | |
 |---|---|
-| Stack | Python 3.12 · FastAPI · sentence-transformers (MiniLM) · Hugging Face transformers (MiniLM SQuAD reader, FLAN-T5) · plain HTML/CSS/JS in `static/` |
-| Deploy target | None yet; runs locally. All AI models run on the local CPU. |
-| Install | `pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu` |
-| Run locally | `./start.ps1` (Windows) or `python split_passages.py && uvicorn app:app` → <http://127.0.0.1:8000> |
-| Type check | None (no type checker set up) |
-| Lint | `ruff check .` (rules in `ruff.toml`) |
-| Unit and API tests | `python -m pytest -q` (uses a stand-in model, fast) |
-| Real-model check | `python check_chatbot.py` (downloads and runs the real models; slow, run by hand) |
+| Stack | TypeScript Cloudflare Worker (`src/`) · Workers AI · plain HTML/CSS/JS page (`public/`) · Vitest |
+| Game content | `cases/cases.json` (suspects, clues, solutions) + `cases/adventures-of-sherlock-holmes.txt`, built into `src/generated/` by `scripts/build-cases.mjs` |
+| Deploy target | Cloudflare Workers, by `.github/workflows/deploy.yml` on merge to `main`. See `docs/deploy.md`. |
+| Install | `npm ci` |
+| Run locally | `npm run dev` → <http://localhost:8787> (needs `npx wrangler login` for Workers AI) |
+| Type check | `npm run typecheck` |
+| Lint | `npm run lint` (and `ruff check .claude` for the Python safety hooks) |
+| Unit and API tests | `npm test` (Workers AI is replaced by a stand-in) |
+| Build check | `npm run check-deploy` (builds the Worker without deploying) |
 | Browser tests | Plain-English tests in `tests/e2e/`, run with `/test-e2e` |
 
-Every agent runs **lint and tests** before saying any work is done.
+Every agent runs **type check, lint and tests** before saying any work is done.
 
 ## How work flows (the SDLC loop)
 
@@ -51,9 +53,11 @@ number in the folder name, `.scratch/<number>-<slug>/`, and link the issue in th
 - Never read, print or commit secrets. `.env*` files are off-limits; use `.env.example` for names only.
 - Never weaken a test to make it pass. Fix the code, or explain why the test is wrong.
 - Never push to `main`. Work on a branch and open a pull request.
-- Log with Python's `logging` module, never `print` in app code (`print` is fine in the command-line scripts). Never log personal data or users' questions in full (see `CODING_STANDARDS.md`).
-- Ask before adding a new dependency, and say why it's needed. PyTorch is large: never add GPU-only packages.
-- Answers must stay grounded in the book: keep the "not enough evidence" refusal working (`check_chatbot.py` tests it).
+- Log with `console.error`/`console.warn` in the Worker only for failures, never questions or answers (see `CODING_STANDARDS.md`).
+- Ask before adding a new dependency, and say why it's needed.
+- Game rules (clues, budget, scoring) stay deterministic code with tests. The AI only plays characters.
+- Never put a suspect's secret, the culprit or the solution in anything sent to the browser before the accusation (`publicCase` in `src/game.ts`, tested).
+- Every clue and solution quote must be exact text from the story; `npm run build:cases` checks it.
 - When stuck after the retry limit, stop. Write what was tried in `.scratch/<feature>/run-summary.md` and ask.
 
 ## Agent skills

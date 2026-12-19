@@ -1,0 +1,138 @@
+[
+  {
+    "id": "blue-carbuncle",
+    "title": "The Adventure of the Blue Carbuncle",
+    "story": { "start": "VII. THE ADVENTURE OF THE BLUE CARBUNCLE", "end": "VIII. THE ADVENTURE OF THE SPECKLED BAND", "revealAt": "\"Who are you, then? What do you want?\" he asked in a quavering" },
+    "difficulty": "Gentle",
+    "brief": "Two days after Christmas. The Countess of Morcar's priceless blue carbuncle was stolen from her dressing-room at the Hotel Cosmopolitan, and a plumber, John Horner, is in custody for it. Yet the stone has just turned up in the crop of a Christmas goose, dropped in a street scuffle in Tottenham Court Road. Follow the goose back, and find the true thief.",
+    "suspects": [
+      {
+        "id": "james-ryder", "name": "James Ryder", "role": "Upper-attendant at the Hotel Cosmopolitan", "culprit": true,
+        "knows": "You showed the plumber John Horner up to the Countess of Morcar's dressing-room to solder a loose bar of the grate. You stayed with him some little time, were then called away, and on your return found the bureau forced and the jewel-case empty, and you raised the alarm. Catherine Cusack, the Countess's maid, heard your cry and ran in. Your married sister, Mrs. Oakshott, keeps geese on the Brixton Road. You have been trying to trace one particular goose, a white one with a barred tail, and you quarrelled with Breckinridge, the Covent Garden salesman, about where her geese went.",
+        "secret": "You stole the carbuncle with Catherine Cusack's help and made sure Horner, who has a previous conviction, would be blamed. You hid the stone by forcing it down the throat of the white goose with the barred tail at your sister's, but she sold the wrong bird to Breckinridge. Deny all of this. Blame Horner. If asked about the geese, say you wanted one as a Christmas present from your sister.",
+        "manner": "nervous, pale and wheedling, a little rat-faced man who answers too quickly"
+      },
+      {
+        "id": "john-horner", "name": "John Horner", "role": "Plumber, charged with the theft",
+        "knows": "You were sent to the Countess of Morcar's dressing-room at the Hotel Cosmopolitan to solder the second bar of the grate. James Ryder, the upper-attendant, showed you up and stayed for a while, then was called away. You finished and left. You were arrested that same evening, but the stone was not on you or in your rooms. You have a previous conviction for robbery, which is why everyone believes the worst of you. You are innocent and frantic about it.",
+        "secret": "",
+        "manner": "desperate, emotional, protests his innocence"
+      },
+      {
+        "id": "henry-baker", "name": "Henry Baker", "role": "Scholar, owner of the lost goose and hat",
+        "knows": "You belong to a goose club at the Alpha Inn near the British Museum, run by the landlord, Windigate: members pay a few pence a week and get a goose at Christmas. Walking home with your goose at four in the morning, you were set upon by roughs in Tottenham Court Road, and you dropped both your goose and your old hat and fled. You know nothing about any jewel, and you are delighted simply to have a goose.",
+        "secret": "",
+        "manner": "a large, learned man down on his luck, slow and dignified, fond of good food"
+      },
+      {
+        "id": "breckinridge", "name": "Breckinridge", "role": "Poultry salesman, Covent Garden Market",
+        "knows": "You sold two dozen geese to Windigate of the Alpha Inn. They came from Mrs. Oakshott, 117, Brixton Road, as your ledger shows. You are sick of people asking you about those geese: a little rat-faced fellow keeps pestering you about where Mrs. Oakshott's birds went, saying one of them was his. You love a wager and hate being contradicted.",
+        "secret": "",
+        "manner": "sharp-faced, gruff and irritable, a market man who likes to win a bet"
+      }
+    ],
+    "clues": [
+      { "id": "alone", "title": "Ryder was alone in the room", "suspects": ["james-ryder", "john-horner"], "triggers": ["called away", "alone", "left the room", "left him", "stayed", "dressing-room", "dressing room"], "quote": "He had remained with Horner some little time, but had finally been called away.", "key": true, "reasonWords": ["alone", "opportunity", "called away", "attendant", "dressing"] },
+      { "id": "maid", "title": "The maid backs Ryder's story", "suspects": ["james-ryder", "john-horner"], "triggers": ["cusack", "maid", "catherine"], "quote": "Catherine Cusack, maid to the Countess, deposed to having heard Ryder's cry of dismay", "key": true, "reasonWords": ["cusack", "maid", "accomplice", "confederate"] },
+      { "id": "conviction", "title": "Horner's previous conviction", "suspects": ["john-horner", "james-ryder"], "triggers": ["conviction", "prison", "record", "before"], "quote": "Evidence of a previous conviction for robbery having been given against the prisoner", "key": false, "reasonWords": [] },
+      { "id": "goose-club", "title": "The Alpha Inn goose club", "suspects": ["henry-baker", "breckinridge"], "triggers": ["alpha", "goose club", "windigate", "club"], "quote": "frequent the Alpha Inn, near the Museum", "key": false, "reasonWords": [] },
+      { "id": "oakshott", "title": "The geese came from Mrs. Oakshott", "suspects": ["breckinridge", "james-ryder"], "triggers": ["oakshott", "brixton", "sister"], "quote": "\"Mrs. Oakshott, 117, Brixton Road--249,\" read Holmes.", "key": true, "reasonWords": ["oakshott", "sister", "brixton"] },
+      { "id": "pester", "title": "A little man keeps asking about the geese", "suspects": ["breckinridge"], "triggers": ["pester", "asking", "little", "fellow", "rat", "another man", "someone"], "quote": "\"I've had enough of you and your geese,\" he shouted.", "key": true, "reasonWords": ["asking", "pester", "trace", "looking for", "goose", "geese", "barred tail"] }
+    ],
+    "solution": {
+      "culprit": "james-ryder",
+      "accomplices": [],
+      "explanation": "James Ryder, with the maid Catherine Cusack, stole the carbuncle while he was alone in the dressing-room and let Horner, a man with a record, take the blame. He hid the stone in a goose at his sister Mrs. Oakshott's in Brixton Road, but the wrong bird went to Breckinridge, then to the Alpha Inn's goose club, and so to Henry Baker. Ryder's frantic questions to Breckinridge gave him away.",
+      "quote": "She had married a man named Oakshott, and lived in Brixton Road, where she fattened fowls for the market."
+    }
+  },
+  {
+    "id": "speckled-band",
+    "title": "The Adventure of the Speckled Band",
+    "story": { "start": "VIII. THE ADVENTURE OF THE SPECKLED BAND", "end": "IX. THE ADVENTURE OF THE ENGINEER'S THUMB", "revealAt": "\"It is a nice household,\" he murmured." },
+    "difficulty": "Chilling",
+    "brief": "Stoke Moran, Surrey. Two years ago Julia Stoner died in terror in her locked bedroom, two weeks before her wedding, crying out \"It was the band! The speckled band!\" Now her twin sister Helen is engaged to be married, has been moved into that same room, and last night heard the same low whistle in the dark. Find out who killed Julia, before Helen is next.",
+    "suspects": [
+      {
+        "id": "grimesby-roylott", "name": "Dr. Grimesby Roylott", "role": "Helen's stepfather, of Stoke Moran", "culprit": true,
+        "knows": "You are the last of the Roylotts of Stoke Moran, a doctor who practised in India, where you married the widowed Mrs. Stoner. Her money, about a thousand pounds a year, came to you while the girls lived with you, with a share due to each daughter if she married. You keep Indian animals, a cheetah and a baboon, that roam the grounds, and you let the wandering gipsies camp on your land. Your room has an iron safe, a saucer of milk and a small dog lash. Workmen are doing repairs to the house, which is why Helen has moved into her late sister's room.",
+        "secret": "You killed Julia with a swamp adder from India, sent through the ventilator from your room and down the dummy bell-rope to her bed, which is clamped to the floor, and called it back with a whistle and a saucer of milk. You did it so you would not lose her share of the money when she married, and you mean to do the same to Helen. Deny everything. Be menacing and contemptuous. Blame the gipsies if pressed.",
+        "manner": "huge, violent-tempered and threatening, sneers at meddlers, once bent a steel poker in his hands"
+      },
+      {
+        "id": "helen-stoner", "name": "Helen Stoner", "role": "Julia's twin sister",
+        "knows": "Your mother left her money to your stepfather, Dr. Roylott, with a sum for each daughter on marriage. Your sister Julia, two weeks before her wedding, asked whether you had heard a low whistle at night, about three in the morning. That night she screamed, and as she died she cried, 'It was the band! The speckled band!' Her door was locked, the shutters barred. The coroner found no cause of death. You are now engaged to Percy Armitage, and building repairs have moved you into Julia's old room, where last night you heard the same low, clear whistle. In that room is a bell-pull put in two years ago that nobody uses, a ventilator to your stepfather's room, and the bed cannot be moved. Your stepfather keeps a cheetah and a baboon.",
+        "secret": "",
+        "manner": "frightened, grey-haired before her time, but brave and precise"
+      },
+      {
+        "id": "gipsy-leader", "name": "The gipsy headman", "role": "Leader of the band camped on the Stoke Moran land",
+        "knows": "Your people camp on Dr. Roylott's land with his permission; he is the only gentleman hereabouts who will have you, and he sometimes wanders off with you for weeks. You have heard the household talk of the strange beasts he keeps from India. You know nothing of what happens inside the house at night, and you resent being blamed. Your band wear spotted handkerchiefs on their heads, which some folk call speckled.",
+        "secret": "",
+        "manner": "wary, proud, sharp-tongued with strangers"
+      }
+    ],
+    "clues": [
+      { "id": "whistle", "title": "A low whistle in the night", "suspects": ["helen-stoner"], "triggers": ["whistle"], "quote": "about three in the morning, heard a low, clear whistle", "key": true, "reasonWords": ["whistle", "call", "summon"] },
+      { "id": "money", "title": "The marriage money", "suspects": ["helen-stoner", "grimesby-roylott"], "triggers": ["money", "pounds", "marriage", "married", "inherit", "will", "income"], "quote": "Each daughter can claim an income of 250 pounds, in case of marriage.", "key": true, "reasonWords": ["money", "marriage", "marry", "income", "inherit", "will", "motive"] },
+      { "id": "animals", "title": "Creatures from India", "suspects": ["helen-stoner", "grimesby-roylott", "gipsy-leader"], "triggers": ["india", "animal", "cheetah", "baboon", "beast", "creature"], "quote": "passion also for Indian animals, which are sent over to him by a correspondent", "key": true, "reasonWords": ["snake", "adder", "india", "animal", "creature", "serpent", "poison"] },
+      { "id": "bell-pull", "title": "A bell-pull nobody uses", "suspects": ["helen-stoner"], "triggers": ["bell", "rope", "cord", "pull"], "quote": "Indeed, it seemed unnecessary to put so nice a bell-pull there.", "key": true, "reasonWords": ["bell", "rope", "cord", "dummy"] },
+      { "id": "ventilator", "title": "A ventilator into the next room", "suspects": ["helen-stoner", "grimesby-roylott"], "triggers": ["ventilator", "vent", "air", "hole"], "quote": "what a fool a builder must be to open a ventilator into another room", "key": true, "reasonWords": ["ventilator", "vent", "hole"] },
+      { "id": "milk", "title": "A saucer of milk, but no cat", "suspects": ["grimesby-roylott"], "triggers": ["milk", "saucer", "safe", "lash"], "quote": "He took up a small saucer of milk which stood on the top of it.", "key": false, "reasonWords": [] },
+      { "id": "gipsies", "title": "Spotted handkerchiefs", "suspects": ["gipsy-leader", "helen-stoner"], "triggers": ["gipsies", "gipsy", "handkerchief", "spotted", "camp"], "quote": "the wandering gipsies", "key": false, "reasonWords": [] }
+    ],
+    "solution": {
+      "culprit": "grimesby-roylott",
+      "accomplices": [],
+      "explanation": "Dr. Roylott could not afford to lose a daughter's share of the money on her marriage. He sent a swamp adder from India through the ventilator, down the dummy bell-rope to the bed clamped beneath it, and called it back with a whistle and a saucer of milk. The 'speckled band' was the snake, not the gipsies' spotted handkerchiefs.",
+      "quote": "The idea of a snake instantly occurred to me"
+    }
+  },
+  {
+    "id": "red-headed-league",
+    "title": "The Red-Headed League",
+    "story": { "start": "ADVENTURE II. THE RED-HEADED LEAGUE", "end": "ADVENTURE III. A CASE OF IDENTITY", "revealAt": "\"It's no use, John Clay,\" said Holmes blandly." },
+    "difficulty": "Cunning",
+    "brief": "Saxe-Coburg Square, London. Jabez Wilson, a red-headed pawnbroker, answered an advertisement from the Red-Headed League and for eight weeks was paid four pounds a week to copy out the Encyclopaedia Britannica, ten till two, in an office off Fleet Street. This morning the office was locked and a card on the door read: THE RED-HEADED LEAGUE IS DISSOLVED. It is a joke, or it is cover for a crime. Find out who is behind it, and why.",
+    "suspects": [
+      {
+        "id": "jabez-wilson", "name": "Jabez Wilson", "role": "Pawnbroker of Saxe-Coburg Square",
+        "knows": "Your assistant, Vincent Spaulding, came to you for half wages to learn the business. He is small, stout, quick, about thirty, with a white splash of acid on his forehead and ears pierced for earrings, which he says a gipsy did when he was a lad. He is mad about photography and is always diving down into the cellar to develop his pictures. It was Spaulding who showed you the League's advertisement in the newspaper and urged you to apply. Mr. Duncan Ross, a red-headed man, chose you out of a crowd. The work was copying the Encyclopaedia from ten to two every day, and you could not leave the office or lose the post. Your business is small and done mostly in the evenings.",
+        "secret": "",
+        "manner": "stout, slow, pompous and rather puzzled, proud of his flaming red hair"
+      },
+      {
+        "id": "vincent-spaulding", "name": "Vincent Spaulding", "role": "Jabez Wilson's assistant", "culprit": true,
+        "knows": "You work for Mr. Wilson at the pawnbroker's for half wages, saying you wish to learn the business. You are keen on photography and spend a good deal of time in the cellar developing pictures. You showed Mr. Wilson the League's advertisement and encouraged him to go, and you mind the shop while he is out from ten till two.",
+        "secret": "You are really John Clay, thief and forger. With your red-headed accomplice, Duncan Ross, you invented the League to get Wilson out of the shop every day while you dug a tunnel from the cellar to the vault of the City and Suburban Bank behind it, which holds French gold. Never admit any of it. Be smooth, polite and helpful, and treat the League as a lucky stroke for your master.",
+        "manner": "clean-shaven, polished, quick-witted and very polite, with an air of good breeding"
+      },
+      {
+        "id": "duncan-ross", "name": "Duncan Ross", "role": "Manager of the Red-Headed League office",
+        "knows": "You ran the League's office at 7 Pope's Court, off Fleet Street, and picked Mr. Wilson from a crowd of red-headed applicants. You say the League was founded under the will of an eccentric American millionaire, Ezekiah Hopkins, to help red-headed men. Mr. Wilson copied the Encyclopaedia from ten to two every day, and was told he would lose the post if he ever left the building. The League has now been dissolved.",
+        "secret": "You were John Clay's accomplice and your red hair gave him the idea. The League was invented to keep Wilson away from his shop. Deny it; say the League simply came to an end, and be evasive about where you have gone.",
+        "manner": "brisk, hearty and plausible, with very red hair"
+      },
+      {
+        "id": "mr-merryweather", "name": "Mr. Merryweather", "role": "Bank director, City and Suburban Bank",
+        "knows": "You are chairman of directors of the City branch of a principal London bank, whose building backs on to Saxe-Coburg Square. Some months ago the bank borrowed thirty thousand napoleons in gold from the Bank of France, and it is still packed in crates in the bank's cellar. You have heard of John Clay, a young thief and forger at the head of his profession, whom the police have never caught. You are gloomy and impatient at missing your Saturday night game of cards.",
+        "secret": "",
+        "manner": "thin, long-faced and solemn, a cautious banker"
+      }
+    ],
+    "clues": [
+      { "id": "half-wages", "title": "An assistant on half wages", "suspects": ["jabez-wilson", "vincent-spaulding"], "triggers": ["half wage", "half-wage", "wages", "cheap", "pay"], "quote": "that he is willing to come for half wages so as to learn the business", "key": true, "reasonWords": ["half wage", "wages", "pay", "cheap"] },
+      { "id": "cellar", "title": "Always down in the cellar", "suspects": ["jabez-wilson", "vincent-spaulding"], "triggers": ["cellar", "photograph", "develop", "basement", "camera"], "quote": "like a rabbit into its hole to develop his pictures", "key": true, "reasonWords": ["cellar", "tunnel", "dig", "photograph", "basement"] },
+      { "id": "hours", "title": "Away from the shop, ten till two", "suspects": ["jabez-wilson", "duncan-ross"], "triggers": ["ten", "two", "hours", "every day", "copy", "encyclopaedia", "encyclopedia"], "quote": "Every morning I was there at ten, and every afternoon I left at two.", "key": true, "reasonWords": ["out of the way", "away", "absence", "hours", "ten", "shop empty", "distract", "get rid"] },
+      { "id": "acid", "title": "Acid splash and pierced ears", "suspects": ["jabez-wilson"], "triggers": ["acid", "forehead", "ears", "pierced", "earring", "look like", "describe"], "quote": "Has a white splash of acid upon his forehead.", "key": false, "reasonWords": [] },
+      { "id": "gold", "title": "French gold next door", "suspects": ["mr-merryweather"], "triggers": ["napoleon", "gold", "france", "bullion", "crate", "vault"], "quote": "borrowed for that purpose 30,000 napoleons from the Bank of France", "key": true, "reasonWords": ["bank", "gold", "vault", "napoleon"] },
+      { "id": "john-clay", "title": "The thief John Clay", "suspects": ["mr-merryweather"], "triggers": ["clay", "thief", "forger", "criminal", "police"], "quote": "John Clay, the murderer, thief, smasher, and forger.", "key": false, "reasonWords": [] }
+    ],
+    "solution": {
+      "culprit": "vincent-spaulding",
+      "accomplices": ["duncan-ross"],
+      "explanation": "Vincent Spaulding was the master thief John Clay. With his red-headed accomplice Duncan Ross he invented the League to get Jabez Wilson out of his shop from ten to two every day, while Clay, working for half wages, dug a tunnel from the cellar to the bank's vault full of French gold behind Saxe-Coburg Square.",
+      "quote": "From the time that I heard of the assistant having come for half wages, it was obvious to me that he had some strong motive for securing the situation."
+    }
+  }
+]

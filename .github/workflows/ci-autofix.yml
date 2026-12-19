@@ -45,17 +45,16 @@ jobs:
           echo "tries=$tries" >> "$GITHUB_OUTPUT"
           if [ "$tries" -ge 3 ]; then echo "::notice::3 auto-fix attempts used; leaving this for the owner."; fi
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-node@v7
         if: steps.limit.outputs.tries < 3
         with:
-          python-version: "3.12"
-          cache: pip
+          node-version: 22
+          cache: npm
 
+      # Installed here because the guardrails in .claude/settings.json don't let the agent install packages.
       - name: Install the app and test tools
         if: steps.limit.outputs.tries < 3
-        run: |
-          pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
-          pip install pytest==9.* ruff==0.17.*
+        run: npm ci
 
       - name: Collect the failure log
         if: steps.limit.outputs.tries < 3
@@ -73,10 +72,10 @@ jobs:
             CI failed on branch ${{ github.event.workflow_run.head_branch }}. The failing log is in
             /tmp/ci-failure.log. Follow CLAUDE.md and the /fix-tests command: find the root cause
             and fix the code, never the test, and never skip or disable a check.
-            Run `ruff check .` and `python -m pytest -q`; both must pass.
+            Run `npm run typecheck`, `npm run lint` and `npm test`; all must pass.
             Commit on this branch with a message starting "Auto-fix CI:" and push it.
             If the failure is not caused by this branch's code (for example a network error),
             change nothing and explain why in a comment on the pull request.
           claude_args: |
             --max-turns 40
-            --allowedTools "Read,Edit,Write,Bash(python -m pytest:*),Bash(ruff check:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin HEAD:*),Bash(gh pr comment:*),Bash(cat /tmp/ci-failure.log)"
+            --allowedTools "Read,Edit,Write,Bash(npm test:*),Bash(npm run typecheck:*),Bash(npm run lint:*),Bash(npx vitest:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git push origin HEAD:*),Bash(gh pr comment:*),Bash(cat /tmp/ci-failure.log)"

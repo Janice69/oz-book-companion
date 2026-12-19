@@ -13,7 +13,7 @@ flowchart LR
     CI -->|green| Review[Automatic code review]
     Review -->|@claude in a comment| Agent
     Review --> You[You: approve and merge]
-    You --> Deploy[Deploy<br>set up once the app's direction is chosen]
+    You --> Deploy[Deploy to Cloudflare<br>deploy.yml]
 ```
 
 | Step | Who | Where |
@@ -23,7 +23,7 @@ flowchart LR
 | Check it | GitHub Actions | `.github/workflows/ci.yml` |
 | Fix red checks | Claude | `.github/workflows/ci-autofix.yml` (only on `claude/` branches) |
 | Review it | Code reviewer bot, then you | The pull request. Write `@claude <change>` to ask for changes |
-| Ship it | You | Merge. The deploy step is added with the app's new direction |
+| Ship it | You, then GitHub Actions | Merge; `.github/workflows/deploy.yml` deploys and smoke-tests |
 
 **Bigger features:** talk them through first on your computer with `/grill-me`, then `/to-spec`
 and `/to-tickets` turn the result into GitHub issues the agent can take one at a time.

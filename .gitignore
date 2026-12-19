@@ -25,7 +25,12 @@ __pycache__/
 .DS_Store
 
 # This app
-.pytest_cache/
+
 .cache/
 *.log
 *.py[cod]
+
+# Sherlock game
+.wrangler/
+.dev.vars*
+src/generated/
