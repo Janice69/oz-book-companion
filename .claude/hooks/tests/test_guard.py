@@ -94,6 +94,9 @@ class PushToMainFromFeatureBranch(GuardTestCase):
             "git status\ngit push origin main",
             "echo $(git push origin main)",
             "npm test && git push origin main",
+            "echo `git push origin main`",
+            "git push '/tmp/remote&backup.git' main",
+            'git push "/tmp/a;b.git" feature/login main',
         ]:
             with self.subTest(command=command):
                 self.assertBlocked(command)
