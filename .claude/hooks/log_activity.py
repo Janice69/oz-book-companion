@@ -17,7 +17,8 @@ import sys
 # A value is a whole quoted string, or everything up to the next space or quote.
 VALUE = r"""(?:"[^"]*"|'[^']*'|[^\s"']+)"""
 SECRET_PATTERNS = [
-    r"(?i)\b(set-)?cookie\s*[:=][^\r\n\"']*",  # a cookie header can hold several secrets: hide all of it
+    # A cookie can hold several secrets: hide a quoted value whole, or the rest of the header
+    r"(?i)(set-)?cookie\s*[:=]\s*(\"[^\"]*\"|'[^']*'|[^\r\n\"']*)",
     r"(?i)\bbearer\s+" + VALUE,
     r"(?i)(api[_-]?key|access[_-]?key|token|secret|password|passwd|pwd|authorization|credential)s?"
     r"[\"']?(\s*[:=]\s*|\s+)((bearer|basic|token|digest)\s+)?" + VALUE,

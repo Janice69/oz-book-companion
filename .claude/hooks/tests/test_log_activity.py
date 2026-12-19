@@ -89,6 +89,9 @@ class OtherSecrets(LogActivityTestCase):
         for header in [f"Cookie: session=abc;other={FAKE_SECRET}", f"Cookie: session=abc; other={FAKE_SECRET}"]:
             with self.subTest(header=header):
                 self.assertSecretHidden(f"curl -H '{header}' https://example.com")
+        for command in [f"export COOKIE='{FAKE_SECRET}'", f'export SESSION_COOKIE="a {FAKE_SECRET}"']:
+            with self.subTest(command=command):
+                self.assertSecretHidden(command)
 
     def test_known_token_formats_are_hidden(self):
         for token in ["ghp_" + "a" * 36, "github_pat_" + "b" * 30, "sk-" + "c" * 30, "AKIA" + "D" * 16]:

@@ -97,6 +97,9 @@ class PushToMainFromFeatureBranch(GuardTestCase):
             "echo `git push origin main`",
             "git push '/tmp/remote&backup.git' main",
             'git push "/tmp/a;b.git" feature/login main',
+            "bash -c 'git push origin main --verbose'",
+            'sh -lc "cd /tmp && git push origin main"',
+            "eval 'git push origin main'",
         ]:
             with self.subTest(command=command):
                 self.assertBlocked(command)

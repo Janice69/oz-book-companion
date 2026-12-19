@@ -23,6 +23,8 @@ GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
 PUSH_OPTIONS_WITH_VALUE = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
 # `git push` options that push every branch, main included
 PUSH_EVERYTHING = {"--all", "--branches", "--mirror"}
+# Programs that run a command given to them as text: `bash -c "git push origin main"`
+SHELL_WRAPPERS = {"bash", "sh", "zsh", "dash", "ksh"}
 
 
 def block(reason):
@@ -76,7 +78,18 @@ def git_push_calls(command):
     """
     for words in shell_commands(command):
         for i, word in enumerate(words):
-            if os.path.basename(word) != "git":
+            name = os.path.basename(word)
+            # Look inside commands run as text: `bash -c "<command>"` and `eval "<command>"`
+            if name in SHELL_WRAPPERS:
+                for k in range(i + 1, len(words) - 1):
+                    if not words[k].startswith("-"):
+                        break
+                    if "c" in words[k].lstrip("-"):
+                        yield from git_push_calls(words[k + 1])
+                        break
+            if name == "eval":
+                yield from git_push_calls(" ".join(words[i + 1:]))
+            if name != "git":
                 continue
             folder, j = None, i + 1
             while j < len(words) and words[j].startswith("-"):
