@@ -1,0 +1,46 @@
+# Independent checks on every pull request: the agent's own tests are re-run by a machine that didn't write the code.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Secret scan (gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git /repo --redact --no-banner --exit-code 1
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        # The CPU-only PyTorch build is ~200 MB instead of ~2.5 GB for the GPU one.
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+          pip install pytest==9.* ruff==0.17.* pip-audit
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Unit and API tests
+        # Uses a stand-in model; the real-model check (check_chatbot.py) is run by hand.
+        run: python -m pytest -q
+
+      - name: Dependency vulnerabilities
+        run: pip-audit -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu

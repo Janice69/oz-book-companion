@@ -1,0 +1,15 @@
+name: Chore
+description: Upkeep that users won't notice (update packages, tidy code, improve docs)
+labels: [chore, needs-triage, claude]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What needs doing, and why
+    validations: { required: true }
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      placeholder: "- [ ] …"
+    validations: { required: true }

@@ -1,9 +1,31 @@
-.venv/
-__pycache__/
-.pytest_cache/
-.cache/
+# Secrets: never commit. Setting names go in .env.example.
 .env
 .env.*
 !.env.example
+
+# Agent activity logs and test screenshots (can contain file paths and page content)
+logs/
+tests/e2e/screenshots/
+test-results/
+playwright-report/
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Installed packages and build output
+node_modules/
+.next/
+dist/
+build/
+coverage/
+__pycache__/
+.venv/
+
+# Mac
+.DS_Store
+
+# This app
+.pytest_cache/
+.cache/
 *.log
 *.py[cod]
