@@ -50,12 +50,22 @@ DATA_DELETION = re.compile(r"(?i)\b(drop\s+(table|database|schema|column)\b|trun
 PASSING = {"success", "neutral", "skipped"}
 
 
-def sensitive_reasons(files):
+EXTRA_REASON = "is on this repo's own ask-the-owner list (EXTRA_SENSITIVE_PATHS)"
+
+
+def extra_patterns(text):
+    """Parse EXTRA_SENSITIVE_PATHS: comma- or newline-separated regexes on the file path."""
+    return [(p.strip(), EXTRA_REASON) for p in re.split(r"[,\n]", text or "") if p.strip()]
+
+
+def sensitive_reasons(files, extra=()):
     """Return [(path, reason)] for every changed file the owner must approve.
 
     `files` is GitHub's "list pull request files" answer: dicts with filename, status, patch.
-    A renamed file is checked under both its old and new name.
+    A renamed file is checked under both its old and new name. `extra` adds this repo's own
+    (pattern, reason) pairs, e.g. its sign-in code or database setup.
     """
+    patterns = SENSITIVE_PATHS + list(extra)
     reasons = []
     for changed in files:
         paths = [changed.get("filename", "")]
@@ -63,7 +73,7 @@ def sensitive_reasons(files):
             paths.append(changed["previous_filename"])
         found = None
         for path in paths:
-            for pattern, why in SENSITIVE_PATHS:
+            for pattern, why in patterns:
                 if re.search(pattern, path):
                     found = why
                     break
@@ -107,7 +117,7 @@ def checks_verdict(check_runs, required, ignore=()):
     return "pass", ""
 
 
-def decide(pr, files, check_runs, *, agent_authors, required, default_branch, ignore=()):
+def decide(pr, files, check_runs, *, agent_authors, required, default_branch, ignore=(), extra=()):
     """Return (action, detail). action is merge, hold (needs the owner), or skip (do nothing yet)."""
     if pr.get("user", {}).get("login") not in agent_authors:
         return "skip", "not opened by the agent: the owner merges it"
@@ -115,7 +125,7 @@ def decide(pr, files, check_runs, *, agent_authors, required, default_branch, ig
         return "skip", "closed or draft"
     if pr.get("base", {}).get("ref") != default_branch:
         return "skip", f"targets {pr.get('base', {}).get('ref')}, not {default_branch}"
-    reasons = sensitive_reasons(files)
+    reasons = sensitive_reasons(files, extra)
     if reasons:
         return "hold", reasons
     if NEEDS_APPROVAL in {label.get("name") for label in pr.get("labels", [])}:
@@ -176,6 +186,7 @@ def main():
     agent_authors = {a.strip() for a in os.environ.get("AGENT_AUTHORS", "claude[bot]").split(",") if a.strip()}
     required = [c.strip() for c in os.environ.get("REQUIRED_CHECKS", "checks,review").split(",") if c.strip()]
     ignore = {c.strip() for c in os.environ.get("IGNORE_CHECKS", "gate").split(",") if c.strip()}
+    extra = extra_patterns(os.environ.get("EXTRA_SENSITIVE_PATHS", ""))
     default_branch = api("GET", f"/repos/{repo}")["default_branch"]
 
     for listed in api("GET", f"/repos/{repo}/commits/{sha}/pulls"):
@@ -188,7 +199,7 @@ def main():
             continue
         files = paged(f"/repos/{repo}/pulls/{pr['number']}/files")
         action, detail = decide(pr, files, runs, agent_authors=agent_authors, required=required,
-                                default_branch=default_branch, ignore=ignore)
+                                default_branch=default_branch, ignore=ignore, extra=extra)
         print(f"PR #{pr['number']}: {action} {detail}")
         if action == "hold":
             hold(repo, pr, detail, owner)

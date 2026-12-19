@@ -7,7 +7,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from automerge_gate import checks_verdict, decide, sensitive_reasons  # noqa: E402
+from automerge_gate import checks_verdict, decide, extra_patterns, sensitive_reasons  # noqa: E402
 
 
 def changed(filename, patch="", status="modified", previous=None):
@@ -72,6 +72,25 @@ class SensitiveChanges(unittest.TestCase):
 
     def test_removed_lines_about_deleting_data_are_fine(self):
         self.assertEqual(sensitive_reasons([changed("src/cleanup.ts", patch="@@ -1 +1 @@\n-DROP TABLE users;")]), [])
+
+    def test_repo_specific_paths_need_the_owner(self):
+        extra = extra_patterns("^server/src/(middleware|passwords)\\.ts$,\n ^server/src/(db|migrate)\\.ts$ ")
+        self.assertEqual(len(extra), 2)
+        for path in ["server/src/middleware.ts", "server/src/passwords.ts", "server/src/db.ts", "server/src/migrate.ts"]:
+            with self.subTest(path=path):
+                self.assertEqual(sensitive_reasons([changed(path)]), [], "not sensitive without the repo's list")
+                self.assertTrue(sensitive_reasons([changed(path)], extra), f"{path} should need approval")
+        self.assertEqual(sensitive_reasons([changed("server/src/routes.ts")], extra), [])
+
+    def test_repo_specific_paths_hold_the_pr(self):
+        action, _ = decide(pr(), [changed("server/src/db.ts")], GREEN, agent_authors={"claude[bot]"},
+                           required=["checks", "review"], default_branch="main",
+                           extra=extra_patterns("^server/src/db\\.ts$"))
+        self.assertEqual(action, "hold")
+
+    def test_no_repo_specific_list_is_fine(self):
+        self.assertEqual(extra_patterns(""), [])
+        self.assertEqual(extra_patterns(None), [])
 
 
 class Checks(unittest.TestCase):

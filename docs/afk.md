@@ -52,7 +52,8 @@ It never merges:
   (it adds `needs-approval`).
 
 The list lives in `.github/scripts/automerge_gate.py` (`SENSITIVE_PATHS`), with tests in
-`.github/scripts/tests/`. Changing it is itself on the list. To switch auto-merge off, disable the
+`.github/scripts/tests/`. Files only this repo knows are sensitive go in `EXTRA_SENSITIVE_PATHS`
+in `agent-automerge.yml`. Changing either is itself on the list. To switch auto-merge off, disable the
 "Agent auto-merge" workflow in the repository's **Actions** tab.
 
 ## Limits (from /sdlc)

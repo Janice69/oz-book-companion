@@ -35,7 +35,9 @@ jobs:
         id: review
         uses: anthropics/claude-code-action@v1
         with:
+          # Use whichever is set: a Claude subscription token or an Anthropic API key.
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # Pull requests opened by the issue agent come from the Claude app.
           allowed_bots: "claude[bot]"
           track_progress: true

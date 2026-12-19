@@ -43,4 +43,6 @@ jobs:
           REQUIRED_CHECKS: "checks,review"
           # Workflows to start after a merge (a merge made here doesn't trigger "on: push").
           AFTER_MERGE_WORKFLOWS: ""
+          # This repo's own sensitive files the built-in list can't guess (regexes, comma-separated).
+          EXTRA_SENSITIVE_PATHS: ""
         run: python3 .github/scripts/automerge_gate.py
