@@ -70,9 +70,10 @@ def sensitive_reasons(files):
             if found:
                 break
         if not found:
-            added = [line[1:] for line in (changed.get("patch") or "").splitlines()
-                     if line.startswith("+") and not line.startswith("+++")]
-            if any(DATA_DELETION.search(line) for line in added):
+            # Join the added lines, so a statement split over lines ("DELETE\nFROM users") is caught.
+            added = "\n".join(line[1:] for line in (changed.get("patch") or "").splitlines()
+                              if line.startswith("+") and not line.startswith("+++"))
+            if DATA_DELETION.search(added):
                 found = "deletes data (DROP / TRUNCATE / DELETE FROM)"
         if found:
             reasons.append((paths[0], found))
@@ -178,12 +179,14 @@ def main():
     default_branch = api("GET", f"/repos/{repo}")["default_branch"]
 
     for listed in api("GET", f"/repos/{repo}/commits/{sha}/pulls"):
+        # Read the checks first, then the PR: the review adds `needs-approval` before its check
+        # finishes, so a finished review check means the label (if any) is already on the PR.
+        runs = paged(f"/repos/{repo}/commits/{sha}/check-runs")
         pr = api("GET", f"/repos/{repo}/pulls/{listed['number']}")
         if pr["head"]["sha"] != sha:
             print(f"PR #{pr['number']}: newer commit pushed since; its own run decides.")
             continue
         files = paged(f"/repos/{repo}/pulls/{pr['number']}/files")
-        runs = paged(f"/repos/{repo}/commits/{sha}/check-runs")
         action, detail = decide(pr, files, runs, agent_authors=agent_authors, required=required,
                                 default_branch=default_branch, ignore=ignore)
         print(f"PR #{pr['number']}: {action} {detail}")

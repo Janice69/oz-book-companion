@@ -66,6 +66,10 @@ class SensitiveChanges(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertTrue(sensitive_reasons([changed("src/cleanup.ts", patch=f"@@ -1 +1 @@\n+{line}")]))
 
+    def test_data_deletion_split_over_lines_needs_the_owner(self):
+        patch = '@@ -1,0 +1,3 @@\n+query = """\n+DELETE\n+FROM users"""'
+        self.assertTrue(sensitive_reasons([changed("src/cleanup.py", patch=patch)]))
+
     def test_removed_lines_about_deleting_data_are_fine(self):
         self.assertEqual(sensitive_reasons([changed("src/cleanup.ts", patch="@@ -1 +1 @@\n-DROP TABLE users;")]), [])
 

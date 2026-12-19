@@ -48,6 +48,7 @@ jobs:
             Focus on: correctness, security (permission checks, no secrets, user input treated as data), tests that really test the behaviour, and no weakened or skipped tests.
             Put specific problems in inline comments. Finish with one top-level comment: a plain-English verdict, the must-fix list, then nice-to-haves.
             Do not approve, merge or push.
+            The agent's own pull requests may merge without the owner's approval (see "Auto-merge" in docs/afk.md), so a missing owner approval is not a must-fix item.
 
             Then give your verdict:
             - "pass": ready to merge, no must-fix items.
@@ -69,6 +70,8 @@ jobs:
           case "$verdict" in
             pass) exit 0 ;;
             needs_owner)
+              gh label create needs-approval --repo "$GITHUB_REPOSITORY" --color D93F0B \
+                --description "Waiting for the owner to review and merge" 2>/dev/null || true
               gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --add-label needs-approval
               exit 0 ;;
             *) echo "::error::The AI review did not pass (${verdict:-no verdict})."; exit 1 ;;

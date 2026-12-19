@@ -30,4 +30,4 @@ A change is done only when **every** box is ticked. `/review` and `/pr` check th
 
 ## Reviewed by a person
 - [ ] Pull request has an "Explained simply" section
-- [ ] 👤 Owner approved the pull request
+- [ ] 👤 Owner approved the pull request, or it was the agent's own PR and `agent-automerge.yml` merged it (see "Auto-merge" in `docs/afk.md`)
