@@ -74,6 +74,8 @@ class PushToMainFromFeatureBranch(GuardTestCase):
             "git push -o ci.skip origin main",
             "git -C . push origin main",
             "git push origin -- main",
+            "git push --repo origin main",
+            "git push --repo=origin main",
         ]:
             with self.subTest(command=command):
                 self.assertBlocked(command)

@@ -76,6 +76,20 @@ class OtherSecrets(LogActivityTestCase):
             with self.subTest(command=command):
                 self.assertSecretHidden(command)
 
+    def test_quoted_secret_with_punctuation_is_hidden_whole(self):
+        for command in [
+            f"mysql --password='abc&{FAKE_SECRET}'",
+            f'mysql --password="abc;{FAKE_SECRET} x"',
+            f"export SECRET='a,b|{FAKE_SECRET}'",
+        ]:
+            with self.subTest(command=command):
+                self.assertSecretHidden(command)
+
+    def test_every_cookie_in_a_cookie_header_is_hidden(self):
+        for header in [f"Cookie: session=abc;other={FAKE_SECRET}", f"Cookie: session=abc; other={FAKE_SECRET}"]:
+            with self.subTest(header=header):
+                self.assertSecretHidden(f"curl -H '{header}' https://example.com")
+
     def test_known_token_formats_are_hidden(self):
         for token in ["ghp_" + "a" * 36, "github_pat_" + "b" * 30, "sk-" + "c" * 30, "AKIA" + "D" * 16]:
             with self.subTest(token=token):
