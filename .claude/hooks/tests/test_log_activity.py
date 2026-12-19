@@ -93,6 +93,18 @@ class OtherSecrets(LogActivityTestCase):
             with self.subTest(command=command):
                 self.assertSecretHidden(command)
 
+    def test_cookie_given_as_a_command_option_is_hidden(self):
+        for command in [f"curl --cookie session={FAKE_SECRET} https://example.com",
+                        f"curl --cookie 'session={FAKE_SECRET}' https://example.com"]:
+            with self.subTest(command=command):
+                self.assertSecretHidden(command)
+
+    def test_user_and_password_option_is_hidden(self):
+        for command in [f"curl -u admin:{FAKE_SECRET} https://example.com",
+                        f"curl --user 'admin:{FAKE_SECRET}' https://example.com"]:
+            with self.subTest(command=command):
+                self.assertSecretHidden(command)
+
     def test_known_token_formats_are_hidden(self):
         for token in ["ghp_" + "a" * 36, "github_pat_" + "b" * 30, "sk-" + "c" * 30, "AKIA" + "D" * 16]:
             with self.subTest(token=token):
@@ -110,6 +122,9 @@ class OtherSecrets(LogActivityTestCase):
 
 
 class OrdinaryActions(LogActivityTestCase):
+    def test_git_push_set_upstream_is_not_masked(self):
+        self.assertIn("feature/x", self.log({"command": "git push -u origin feature/x"}))
+
     def test_ordinary_commands_are_logged_as_they_are(self):
         line = json.loads(self.log({"command": "npm run basic-tests"}))
         self.assertEqual(line["command"], "npm run basic-tests")
