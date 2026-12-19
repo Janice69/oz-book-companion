@@ -7,6 +7,7 @@ What changed in each release, in plain English. Newest first. `/document` adds e
 ### Added
 - **Solve the Case**, a Sherlock Holmes detective game replacing the Oz question bot: three cases from *The Adventures of Sherlock Holmes*, AI-played suspects grounded in the story, a clue notebook with book quotes, a 10-question budget and scoring. Runs on Cloudflare Workers with Workers AI.
 - Deploy workflow for Cloudflare, with a smoke test.
+- Auto-merge for the agent's pull requests (`agent-automerge.yml`): they merge by themselves once CI passes and the Claude review says "pass". Only critical changes get a `needs-approval` label and wait for the owner: secrets, sign-in and permissions; the safety hooks, gate and agent workflows; deleting data or repos and visibility changes; production hosting; new dependencies and major upgrades. The AI review flags anything that costs money.
 - Agentic starter pack: agent guardrails, SDLC commands and skills, CI checks on every pull request, and a GitHub workflow where an issue labelled `claude` is picked up by an agent that opens a pull request.
 ### Changed
 - CI now checks the TypeScript app (type check, ESLint, Vitest, Worker build, npm audit) instead of the Python app.

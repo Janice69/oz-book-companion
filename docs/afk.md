@@ -38,6 +38,30 @@ The agent runs in a sandbox away from your laptop, then opens a pull request:
 - **Claude Code cloud sessions or `/schedule`:** start the run from the Claude app.
 
 
+## Auto-merge, and what still needs you
+`.github/workflows/agent-automerge.yml` merges the agent's own pull requests by itself once CI
+passes and the Claude review ("Claude review") gives a "pass" verdict.
+It never merges:
+- **a PR you opened yourself**: you merge those;
+- **anything critical** (the "ask the owner first" list, narrowed on 19 Dec 2026):
+  - secrets, sign-in and permissions code, and workflow changes that use secrets or add permissions;
+  - the safety guardrails themselves: `.claude/hooks/`, `.claude/settings.json`, the auto-merge gate
+    and the agent and review workflows;
+  - deleting data (`DROP`, `TRUNCATE`, `DELETE FROM`), deleting a repository or changing who can see it;
+  - production deployment and hosting files (Dockerfile, compose, Caddyfile, Vercel, Cloudflare,
+    deploy workflows, `infra/`);
+  - a new dependency or a major version upgrade (minor and patch bumps merge by themselves).
+  These get the **`needs-approval`** label, you're assigned, and a comment says why. Review and
+  merge them yourself. Anything that costs money is caught by the AI review below, since a diff
+  can't show a bill;
+- **a PR the AI reviewer flags** as "changes needed" (its check fails) or "owner should decide"
+  (it adds `needs-approval`).
+
+The list lives in `.github/scripts/automerge_gate.py` (`SENSITIVE_PATHS`), with tests in
+`.github/scripts/tests/`. Files only this repo knows are sensitive go in `EXTRA_SENSITIVE_PATHS`
+in `agent-automerge.yml`. Changing either is itself on the list. To switch auto-merge off, disable the
+"Agent auto-merge" workflow in the repository's **Actions** tab.
+
 ## Limits (from /sdlc)
 At most 3 test-fix attempts, 2 review rounds, about 3 hours, or 40 commits per run. Hitting
 any limit stops the run and writes what's left to `run-summary.md`.
