@@ -97,7 +97,8 @@ def check_push(command):
             block("pushing every branch at once (--all/--mirror) includes main. Push a feature branch and open a pull request instead.")
 
         branch = current_branch(folder)
-        refspecs = positional[1:]  # the first word is the remote, e.g. origin
+        # The first word is the remote (e.g. origin), unless --repo already named it.
+        refspecs = positional if "--repo" in flags else positional[1:]
         if not refspecs:
             if "--tags" in flags:  # `git push origin --tags` sends tags only
                 continue

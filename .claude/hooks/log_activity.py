@@ -14,10 +14,13 @@ import sys
 # Order matters: "Bearer <token>" is masked first, and the key=value pattern skips over an auth
 # scheme ("Bearer", "Basic", "token"), so `Authorization: Bearer <token>` hides the token itself,
 # not just the word "Bearer".
+# A value is a whole quoted string, or everything up to the next space or quote.
+VALUE = r"""(?:"[^"]*"|'[^']*'|[^\s"']+)"""
 SECRET_PATTERNS = [
-    r"(?i)\bbearer\s+[^\s\"',;&|]+",
-    r"(?i)(api[_-]?key|access[_-]?key|token|secret|password|passwd|pwd|authorization|cookie|credential)s?"
-    r"[\"']?(\s*[:=]\s*|\s+)[\"']?((bearer|basic|token|digest)\s+)?[^\s\"',;&|]+",
+    r"(?i)\b(set-)?cookie\s*[:=][^\r\n\"']*",  # a cookie header can hold several secrets: hide all of it
+    r"(?i)\bbearer\s+" + VALUE,
+    r"(?i)(api[_-]?key|access[_-]?key|token|secret|password|passwd|pwd|authorization|credential)s?"
+    r"[\"']?(\s*[:=]\s*|\s+)((bearer|basic|token|digest)\s+)?" + VALUE,
     r"\b(sk|pk|rk)-[A-Za-z0-9_-]{12,}",
     r"\bgh[pousr]_[A-Za-z0-9]{20,}",
     r"\bgithub_pat_[A-Za-z0-9_]{20,}",
