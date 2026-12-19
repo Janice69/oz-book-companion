@@ -26,26 +26,59 @@ import urllib.request
 NEEDS_APPROVAL = "needs-approval"
 COMMENT_MARKER = "<!-- agent-automerge -->"
 
+# Only CRITICAL changes wait for the owner (decided 19 Dec 2026): secrets, sign-in and permissions;
+# the safety guardrails themselves; deleting data or repos; production hosting; repo visibility;
+# new dependencies and major upgrades. Everything else merges once CI and the AI review pass.
+# Spending money can't be read from a diff: the AI review flags it ("needs_owner").
+
 # (pattern on the file path, why the owner must approve). First match wins per file.
 SENSITIVE_PATHS = [
-    (r"^\.github/", "changes GitHub automation (workflows, CI, who can do what)"),
-    (r"^\.claude/|(^|/)(CLAUDE|AGENTS)\.md$", "changes the agent's rules or safety guardrails"),
+    (r"^\.claude/(hooks/|settings[^/]*\.json$)|^\.github/scripts/(automerge_gate\.py$|tests/)|"
+     r"^\.github/workflows/(agent-automerge|claude|claude-review|claude-code-review)\.ya?ml$|"
+     r"^\.github/CODEOWNERS$|(^|/)\.gitleaks[^/]*$",
+     "changes the safety guardrails (hooks, auto-merge, the agent and review workflows)"),
     (r"(^|/)\.env[^/]*$|\.(pem|key)$", "touches secrets or settings"),
     (r"(^|/)(auth|authn|authz|login|logout|session|sessions|permission|permissions|rbac|acl|"
      r"secret|secrets|credential|credentials|oauth|jwt)([/._-]|$)",
      "touches sign-in, permissions or secrets handling"),
     (r"(^|/)(Dockerfile[^/]*|docker-compose[^/]*\.ya?ml|compose[^/]*\.ya?ml|Caddyfile|Procfile|"
      r"vercel\.json|netlify\.toml|wrangler\.toml|fly\.toml|render\.yaml|app\.yaml)$|"
-     r"\.tf$|(^|/)(infra|deploy|deployment|k8s|helm|terraform)/",
-     "changes deployment, hosting or infrastructure"),
-    (r"(^|/)(migrations?|prisma)/|\.sql$", "changes the database structure"),
-    (r"(^|/)(package\.json|requirements[^/]*\.txt|pyproject\.toml|Pipfile|go\.mod|Cargo\.toml|Gemfile)$",
-     "adds, removes or upgrades dependencies"),
-    (r"(^|/)(LICENSE|LICENCE)[^/]*$", "changes the licence"),
+     r"\.tf$|(^|/)(infra|deploy|deployment|k8s|helm|terraform)/|"
+     r"^\.github/workflows/[^/]*(deploy|release|publish)[^/]*\.ya?ml$",
+     "changes production deployment or hosting"),
+    (r"(^|/)(Pipfile|go\.mod|Cargo\.toml|Gemfile)$", "changes dependencies"),
 ]
 
-# Added lines that delete data. Checked in every file's diff.
-DATA_DELETION = re.compile(r"(?i)\b(drop\s+(table|database|schema|column)\b|truncate\s+(table\s+)?\w+|delete\s+from\b)")
+# Added lines anywhere that delete data, delete a repo or change who can see it.
+DANGEROUS_LINES = [
+    (re.compile(r"(?i)\b(drop\s+(table|database|schema|column)\b|truncate\s+(table\s+)?\w+|delete\s+from\b)"),
+     "deletes data (DROP / TRUNCATE / DELETE FROM)"),
+    (re.compile(r'(?i)\bgh\s+repo\s+(delete|archive)\b|-X\s*DELETE\s+\S*repos/|--visibility\b|"visibility"\s*:'),
+     "deletes a repository or changes who can see it"),
+]
+DATA_DELETION = DANGEROUS_LINES[0][0]
+
+# Added lines in other workflow files that hand out secrets or more permissions.
+WORKFLOW_FILE = re.compile(r"^\.github/workflows/")
+WORKFLOW_RISK = re.compile(r"(?im)\$\{\{\s*secrets\.|^\s*permissions\s*:|:\s*write\b|write-all|"
+                           r"pull_request_target|id-token")
+
+# Dependency files read line by line: version bumps inside the same major version merge,
+# a new package or a major upgrade waits.
+DEPENDENCY_FILES = [(re.compile(r"(^|/)package\.json$"), "npm"),
+                    (re.compile(r"(^|/)requirements[^/]*\.txt$"), "requirements"),
+                    (re.compile(r"(^|/)pyproject\.toml$"), "pyproject")]
+VERSION = r"(?:[=<>~!]=?=?\s*v?([0-9][^\",;\s]*))?"
+LINE_FORMS = {
+    # "react": "^19.1.0"   (keys that aren't packages, like "version" or "scripts" entries, don't match)
+    "npm": [re.compile(r'^\s*"(@?[^"]+)"\s*:\s*"(?:npm:@?[^@"]+@)?[\^~>=<v ]*(\d[^"]*)"')],
+    # fastapi==0.115.0
+    "requirements": [re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9_.\-]*)(?:\[[^\]]*\])?\s*" + VERSION)],
+    # "fastapi>=0.115"  or  fastapi = "^0.115"
+    "pyproject": [re.compile(r'^\s*"([A-Za-z0-9][A-Za-z0-9_.\-]*)(?:\[[^\]]*\])?\s*' + VERSION),
+                  re.compile(r'^\s*([A-Za-z0-9][A-Za-z0-9_.\-]*)\s*=\s*"[\^~>=<]*(\d[^"]*)"')],
+}
+NOT_PACKAGES = {"version", "requires-python"}
 
 PASSING = {"success", "neutral", "skipped"}
 
@@ -58,12 +91,53 @@ def extra_patterns(text):
     return [(p.strip(), EXTRA_REASON) for p in re.split(r"[,\n]", text or "") if p.strip()]
 
 
+def diff_lines(patch, sign):
+    """The lines a patch adds (sign "+") or removes (sign "-"), without the sign."""
+    head = sign * 3
+    return [line[1:] for line in (patch or "").splitlines() if line.startswith(sign) and not line.startswith(head)]
+
+
+def major(version):
+    """The part of a version that marks a breaking change: 2 in 2.3.1, 0.4 in 0.4.1 (semver rule)."""
+    numbers = re.findall(r"\d+", version.split("@")[-1])
+    if not numbers:
+        return version
+    return numbers[0] if numbers[0] != "0" or len(numbers) == 1 else f"0.{numbers[1]}"
+
+
+def dependencies(lines, kind):
+    """{package name: version or ""} for the dependency lines among `lines`."""
+    found = {}
+    for line in lines:
+        text = line.split("#")[0] if kind != "npm" else line
+        for form in LINE_FORMS[kind]:
+            match = form.match(text)
+            if match and match.group(1).lower() not in NOT_PACKAGES:
+                found[match.group(1).lower()] = match.group(2) or ""
+                break
+    return found
+
+
+def dependency_reason(changed, kind):
+    """Why a dependency-file change needs the owner, or None for in-major bumps and other edits."""
+    before = dependencies(diff_lines(changed.get("patch"), "-"), kind)
+    after = dependencies(diff_lines(changed.get("patch"), "+"), kind)
+    added = sorted(name for name in after if name not in before)
+    if added:
+        return "adds a new dependency: " + ", ".join(added)
+    upgraded = sorted(name for name, version in after.items()
+                      if before[name] != version and major(before[name]) != major(version))
+    if upgraded:
+        return "major version upgrade: " + ", ".join(upgraded)
+    return None
+
+
 def sensitive_reasons(files, extra=()):
     """Return [(path, reason)] for every changed file the owner must approve.
 
     `files` is GitHub's "list pull request files" answer: dicts with filename, status, patch.
     A renamed file is checked under both its old and new name. `extra` adds this repo's own
-    (pattern, reason) pairs, e.g. its sign-in code or database setup.
+    (pattern, reason) pairs, e.g. its sign-in code.
     """
     patterns = SENSITIVE_PATHS + list(extra)
     reasons = []
@@ -79,12 +153,24 @@ def sensitive_reasons(files, extra=()):
                     break
             if found:
                 break
+        # Join the added lines, so a statement split over lines ("DELETE\nFROM users") is caught.
+        added = "\n".join(diff_lines(changed.get("patch"), "+"))
         if not found:
-            # Join the added lines, so a statement split over lines ("DELETE\nFROM users") is caught.
-            added = "\n".join(line[1:] for line in (changed.get("patch") or "").splitlines()
-                              if line.startswith("+") and not line.startswith("+++"))
-            if DATA_DELETION.search(added):
-                found = "deletes data (DROP / TRUNCATE / DELETE FROM)"
+            for pattern, why in DANGEROUS_LINES:
+                if pattern.search(added):
+                    found = why
+                    break
+        if not found and any(WORKFLOW_FILE.search(path) for path in paths):
+            if changed.get("patch") is None and changed.get("status") != "removed":
+                found = "changes a workflow GitHub didn't show the diff of"
+            elif WORKFLOW_RISK.search(added):
+                found = "gives a workflow secrets or more permissions"
+        if not found:
+            kind = next((k for path in paths for pattern, k in DEPENDENCY_FILES if pattern.search(path)), None)
+            if kind and changed.get("patch") is None and changed.get("status") != "removed":
+                found = "changes dependencies (GitHub didn't show the diff)"
+            elif kind:
+                found = dependency_reason(changed, kind)
         if found:
             reasons.append((paths[0], found))
     return reasons

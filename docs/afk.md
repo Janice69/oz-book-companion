@@ -43,11 +43,17 @@ The agent runs in a sandbox away from your laptop, then opens a pull request:
 passes and the Claude review ("Claude review") gives a "pass" verdict.
 It never merges:
 - **a PR you opened yourself**: you merge those;
-- **anything on the "ask the owner first" list**: GitHub workflows, the agent's rules and safety
-  hooks (`.claude/`, `CLAUDE.md`), secrets and sign-in code, deployment and hosting files, database
-  structure or data deletion, dependencies (`package.json`, `requirements.txt`, …) and the licence.
+- **anything critical** (the "ask the owner first" list, narrowed on 19 Dec 2026):
+  - secrets, sign-in and permissions code, and workflow changes that use secrets or add permissions;
+  - the safety guardrails themselves: `.claude/hooks/`, `.claude/settings.json`, the auto-merge gate
+    and the agent and review workflows;
+  - deleting data (`DROP`, `TRUNCATE`, `DELETE FROM`), deleting a repository or changing who can see it;
+  - production deployment and hosting files (Dockerfile, compose, Caddyfile, Vercel, Cloudflare,
+    deploy workflows, `infra/`);
+  - a new dependency or a major version upgrade (minor and patch bumps merge by themselves).
   These get the **`needs-approval`** label, you're assigned, and a comment says why. Review and
-  merge them yourself;
+  merge them yourself. Anything that costs money is caught by the AI review below, since a diff
+  can't show a bill;
 - **a PR the AI reviewer flags** as "changes needed" (its check fails) or "owner should decide"
   (it adds `needs-approval`).
 

@@ -39,23 +39,80 @@ class SensitiveChanges(unittest.TestCase):
 
     def test_sensitive_paths_need_the_owner(self):
         for path in [
-            ".github/workflows/ci.yml", ".github/scripts/automerge_gate.py",
-            ".claude/hooks/guard.py", ".claude/settings.json", "CLAUDE.md", "spec/AGENTS.md",
+            ".github/scripts/automerge_gate.py", ".github/scripts/tests/test_automerge_gate.py",
+            ".github/workflows/agent-automerge.yml", ".github/workflows/claude.yml",
+            ".github/workflows/claude-review.yml", ".github/workflows/claude-code-review.yml",
+            ".github/workflows/deploy.yml", ".github/workflows/deploy-demo.yml",
+            ".claude/hooks/guard.py", ".claude/settings.json",
             ".env.example", "certs/server.pem",
             "src/auth/login.ts", "server/routes/permissions.js", "app/session.py", "lib/secrets/vault.ts",
             "Dockerfile", "docker-compose.yml", "Caddyfile", "vercel.json", "wrangler.toml", "infra/main.tf",
-            "deploy/run.sh", "prisma/schema.prisma", "db/migrations/002_add.sql",
-            "package.json", "server/package.json", "requirements.txt", "pyproject.toml",
-            "LICENSE",
+            "deploy/run.sh", "go.mod",
         ]:
             with self.subTest(path=path):
                 self.assertTrue(sensitive_reasons([changed(path)]), f"{path} should need approval")
 
     def test_everyday_changes_do_not(self):
         for path in ["src/components/Button.tsx", "README.md", "docs/user-guide.md", "tests/test_app.py",
-                     "static/style.css", "pnpm-lock.yaml", "docs/deploy.md", "src/authorship.ts"]:
+                     "static/style.css", "pnpm-lock.yaml", "docs/deploy.md", "src/authorship.ts",
+                     # Routine, decided 19 Dec 2026: these merge once CI and the AI review pass.
+                     "CLAUDE.md", "spec/AGENTS.md", ".claude/commands/review.md", ".claude/skills/tdd/SKILL.md",
+                     ".github/workflows/ci.yml", ".github/ISSUE_TEMPLATE/bug.yml", "LICENSE",
+                     "db/migrations/002_add.sql", "prisma/schema.prisma", "package.json", "requirements.txt"]:
             with self.subTest(path=path):
                 self.assertEqual(sensitive_reasons([changed(path)]), [], f"{path} should not need approval")
+
+    def test_workflow_tweak_merges_but_secrets_or_permissions_wait(self):
+        tweak = "@@ -1 +1 @@\n-        run: pnpm lint\n+        run: pnpm lint --max-warnings 0"
+        self.assertEqual(sensitive_reasons([changed(".github/workflows/ci.yml", patch=tweak)]), [])
+        for line in ["        env:\n          TOKEN: ${{ secrets.NPM_TOKEN }}", "permissions:", "      contents: write",
+                     "permissions: write-all", "on: pull_request_target", "      id-token: write"]:
+            with self.subTest(line=line):
+                patch = "@@ -1 +1,2 @@\n" + "\n".join("+" + part for part in line.split("\n"))
+                self.assertTrue(sensitive_reasons([changed(".github/workflows/ci.yml", patch=patch)]))
+
+    def test_workflow_without_a_diff_waits(self):
+        item = changed(".github/workflows/ci.yml")
+        item["patch"] = None
+        self.assertTrue(sensitive_reasons([item]))
+
+    def test_minor_and_patch_dependency_bumps_merge(self):
+        npm = '@@ -1,2 +1,2 @@\n-    "react": "^19.1.0",\n+    "react": "^19.2.3",\n-  "version": "1.0.0",\n+  "version": "2.0.0",'
+        pip = "@@ -1 +1 @@\n-fastapi==0.115.0\n+fastapi==0.115.6"
+        toml = '@@ -1 +1 @@\n-  "httpx>=1.2",\n+  "httpx>=1.4",'
+        self.assertEqual(sensitive_reasons([changed("client/package.json", patch=npm),
+                                            changed("requirements.txt", patch=pip),
+                                            changed("pyproject.toml", patch=toml)]), [])
+
+    def test_major_upgrades_wait(self):
+        for path, patch in [
+            ("package.json", '@@ -1 +1 @@\n-    "next": "^15.3.0",\n+    "next": "^16.0.0",'),
+            ("package.json", '@@ -1 +1 @@\n-    "zod": "~0.3.1",\n+    "zod": "~0.4.0",'),
+            ("requirements.txt", "@@ -1 +1 @@\n-fastapi==0.115.0\n+fastapi==0.116.0"),
+            ("requirements.txt", "@@ -1 +1 @@\n-torch==2.5.1\n+torch==3.0.0"),
+            ("pyproject.toml", '@@ -1 +1 @@\n-fastapi = "^0.110"\n+fastapi = "^1.0"'),
+        ]:
+            with self.subTest(patch=patch):
+                self.assertIn("major", sensitive_reasons([changed(path, patch=patch)])[0][1])
+
+    def test_new_dependencies_wait(self):
+        for path, patch in [
+            ("package.json", '@@ -1 +1,2 @@\n     "react": "^19.1.0",\n+    "left-pad": "^1.3.0",'),
+            ("requirements.txt", "@@ -1 +1,2 @@\n fastapi==0.115.0\n+requests"),
+            ("pyproject.toml", '@@ -1 +1,2 @@\n   "fastapi>=0.115",\n+  "boto3>=1.35",'),
+        ]:
+            with self.subTest(patch=patch):
+                self.assertIn("new dependency", sensitive_reasons([changed(path, patch=patch)])[0][1])
+
+    def test_other_package_json_edits_merge(self):
+        patch = '@@ -1 +1 @@\n-    "dev": "vite",\n+    "dev": "vite --host",'
+        self.assertEqual(sensitive_reasons([changed("package.json", patch=patch)]), [])
+
+    def test_deleting_a_repo_or_changing_visibility_waits(self):
+        for line in ["gh repo delete Janice69/pingly --yes", "gh repo edit --visibility public",
+                     'body = {"visibility": "public"}', "curl -X DELETE https://api.github.com/repos/a/b"]:
+            with self.subTest(line=line):
+                self.assertTrue(sensitive_reasons([changed("scripts/tidy.sh", patch=f"@@ -1 +1 @@\n+{line}")]))
 
     def test_renaming_a_sensitive_file_away_still_needs_the_owner(self):
         self.assertTrue(sensitive_reasons([changed("notes/old-guard.py", previous=".claude/hooks/guard.py",
@@ -74,18 +131,18 @@ class SensitiveChanges(unittest.TestCase):
         self.assertEqual(sensitive_reasons([changed("src/cleanup.ts", patch="@@ -1 +1 @@\n-DROP TABLE users;")]), [])
 
     def test_repo_specific_paths_need_the_owner(self):
-        extra = extra_patterns("^server/src/(middleware|passwords)\\.ts$,\n ^server/src/(db|migrate)\\.ts$ ")
+        extra = extra_patterns("^server/src/middleware\\.ts$,\n ^server/src/passwords\\.ts$ ")
         self.assertEqual(len(extra), 2)
-        for path in ["server/src/middleware.ts", "server/src/passwords.ts", "server/src/db.ts", "server/src/migrate.ts"]:
+        for path in ["server/src/middleware.ts", "server/src/passwords.ts"]:
             with self.subTest(path=path):
                 self.assertEqual(sensitive_reasons([changed(path)]), [], "not sensitive without the repo's list")
                 self.assertTrue(sensitive_reasons([changed(path)], extra), f"{path} should need approval")
         self.assertEqual(sensitive_reasons([changed("server/src/routes.ts")], extra), [])
 
     def test_repo_specific_paths_hold_the_pr(self):
-        action, _ = decide(pr(), [changed("server/src/db.ts")], GREEN, agent_authors={"claude[bot]"},
+        action, _ = decide(pr(), [changed("server/src/passwords.ts")], GREEN, agent_authors={"claude[bot]"},
                            required=["checks", "review"], default_branch="main",
-                           extra=extra_patterns("^server/src/db\\.ts$"))
+                           extra=extra_patterns("^server/src/passwords\\.ts$"))
         self.assertEqual(action, "hold")
 
     def test_no_repo_specific_list_is_fine(self):
@@ -121,9 +178,9 @@ class Decide(unittest.TestCase):
         self.assertEqual(decision(pr(), [changed("src/app.ts")])[0], "merge")
 
     def test_sensitive_change_is_held_for_the_owner(self):
-        action, reasons = decision(pr(), [changed("src/app.ts"), changed(".github/workflows/ci.yml")])
+        action, reasons = decision(pr(), [changed("src/app.ts"), changed(".claude/hooks/guard.py")])
         self.assertEqual(action, "hold")
-        self.assertEqual(reasons[0][0], ".github/workflows/ci.yml")
+        self.assertEqual(reasons[0][0], ".claude/hooks/guard.py")
 
     def test_needs_approval_label_stops_the_merge(self):
         self.assertEqual(decision(pr(labels=["needs-approval"]), [changed("src/app.ts")])[0], "skip")
