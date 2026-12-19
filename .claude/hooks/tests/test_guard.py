@@ -85,6 +85,11 @@ class PushToMainFromFeatureBranch(GuardTestCase):
         self.assertBlocked("git push origin feature/login main")
         self.assertBlocked("git push origin feature/login HEAD:main")
 
+    def test_wildcard_refspec_is_blocked(self):
+        # A pattern like refs/heads/* can include main, so it is never allowed.
+        self.assertBlocked("git push origin 'refs/heads/*:refs/heads/*'")
+        self.assertBlocked("git push origin +refs/heads/*")
+
     def test_push_to_main_chained_after_another_command_is_blocked(self):
         # Bug: the guard only looked at the first `git push` in the line.
         for command in [

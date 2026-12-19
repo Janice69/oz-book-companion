@@ -18,7 +18,9 @@ import sys
 VALUE = r"""(?:"[^"]*"|'[^']*'|[^\s"']+)"""
 SECRET_PATTERNS = [
     # A cookie can hold several secrets: hide a quoted value whole, or the rest of the header
-    r"(?i)(set-)?cookie\s*[:=]\s*(\"[^\"]*\"|'[^']*'|[^\r\n\"']*)",
+    r"(?i)(set-)?cookie(\s*[:=]\s*|\s+)(\"[^\"]*\"|'[^']*'|[^\r\n\"']*)",
+    # curl -u user:password / --user user:password
+    r"(?<!\S)(-u|--user)(\s+|=)(?=[\"']?[^\s\"']*:)" + VALUE,
     r"(?i)\bbearer\s+" + VALUE,
     r"(?i)(api[_-]?key|access[_-]?key|token|secret|password|passwd|pwd|authorization|credential)s?"
     r"[\"']?(\s*[:=]\s*|\s+)((bearer|basic|token|digest)\s+)?" + VALUE,

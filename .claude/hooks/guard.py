@@ -110,6 +110,8 @@ def push_destination(refspec, branch):
 
 
 def check_push(command):
+    # A static check: a branch hidden in a variable (B=main; git push origin $B) can't be seen here.
+    # Branch protection on GitHub is the real backstop.
     for args, folder in git_push_calls(command):
         flags, positional = set(), []
         k = 0
@@ -137,6 +139,8 @@ def check_push(command):
                 continue
             refspecs = [branch]
         for refspec in refspecs:
+            if "*" in refspec:
+                block("pushing a wildcard refspec, which can include main. Push a feature branch by name instead.")
             target = push_destination(refspec, branch)
             if target in PROTECTED_BRANCHES:
                 block(f"pushing to '{target}'. Push a feature branch and open a pull request instead.")
