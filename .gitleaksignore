@@ -1,0 +1,3 @@
+# Fake test secrets in an earlier commit of the hook tests (now marked gitleaks:allow).
+00eb666d5304185345f9bc1ade15815448129b96:.claude/hooks/tests/test_log_activity.py:curl-auth-user:97
+00eb666d5304185345f9bc1ade15815448129b96:.claude/hooks/tests/test_log_activity.py:curl-auth-user:104
