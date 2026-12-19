@@ -7,12 +7,24 @@ Do NOT add `|| true` to the hook command in settings.json: that turns every bloc
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 
 ALLOWED_ENV_FILES = {".env.example", ".env.sample", ".env.template"}
 SECRET_FILE_PATTERNS = [r"(^|/)\.env(\.[^/]*)?$", r"\.pem$", r"\.key$", r"(^|/)id_(rsa|ed25519|ecdsa)$"]
 PROTECTED_BRANCHES = {"main", "master"}
+# Split a shell line into separate commands: `a && b`, `a; b`, `a | b`, `$(b)`, new lines, ...
+COMMAND_SEPARATORS = r"&&|\|\||[;|&\n()`]|\$\("
+SHELL_OPERATORS = "();<>|&`"
+# git's own options that take a value (`git -C <dir> push`)
+GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
+# `git push` options that take a value (`git push -o <option> origin main`)
+PUSH_OPTIONS_WITH_VALUE = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
+# `git push` options that push every branch, main included
+PUSH_EVERYTHING = {"--all", "--branches", "--mirror"}
+# Programs that run a command given to them as text: `bash -c "git push origin main"`
+SHELL_WRAPPERS = {"bash", "sh", "zsh", "dash", "ksh"}
 
 
 def block(reason):
@@ -27,13 +39,107 @@ def is_secret_file(path):
     return any(re.search(p, path) for p in SECRET_FILE_PATTERNS)
 
 
-def current_branch():
+def current_branch(folder=None):
     try:
-        out = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"],
+        out = subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"], cwd=folder or None,
                              capture_output=True, text=True, timeout=5)
         return out.stdout.strip()
     except Exception:
         return ""
+
+
+def shell_commands(command):
+    """Split a shell line into its separate commands, as lists of words.
+
+    Operators (`&&`, `;`, `|`, `$(`, ...) only count outside quotes, so a quoted
+    `'/tmp/a&b.git'` stays one word.
+    """
+    lexer = shlex.shlex(command.replace("\n", " ; "), posix=True, punctuation_chars=SHELL_OPERATORS)
+    lexer.whitespace_split = True
+    words = []
+    try:
+        for token in lexer:
+            if token and all(ch in SHELL_OPERATORS for ch in token):
+                yield words
+                words = []
+            else:
+                words.append(token)
+    except ValueError:  # unbalanced quotes: fall back to a plain split, which errs on the side of blocking
+        for part in re.split(COMMAND_SEPARATORS, command):
+            yield part.split()
+        return
+    yield words
+
+
+def git_push_calls(command):
+    """Find every `git push` in a shell line, even when it is chained after another command.
+
+    Yields (arguments after `push`, folder given with `git -C`, or None).
+    """
+    for words in shell_commands(command):
+        for i, word in enumerate(words):
+            name = os.path.basename(word)
+            # Look inside commands run as text: `bash -c "<command>"` and `eval "<command>"`
+            if name in SHELL_WRAPPERS:
+                for k in range(i + 1, len(words) - 1):
+                    if not words[k].startswith("-"):
+                        break
+                    if "c" in words[k].lstrip("-"):
+                        yield from git_push_calls(words[k + 1])
+                        break
+            if name == "eval":
+                yield from git_push_calls(" ".join(words[i + 1:]))
+            if name != "git":
+                continue
+            folder, j = None, i + 1
+            while j < len(words) and words[j].startswith("-"):
+                if words[j] in GIT_OPTIONS_WITH_VALUE:
+                    if words[j] == "-C" and j + 1 < len(words):
+                        folder = words[j + 1]
+                    j += 1
+                j += 1
+            if j < len(words) and words[j] == "push":
+                yield words[j + 1:], folder
+
+
+def push_destination(refspec, branch):
+    """The branch a refspec writes to: `main`, `HEAD:main`, `+main`, `:main` and `refs/heads/main` all mean main."""
+    target = refspec.lstrip("+").split(":")[-1]
+    target = re.sub(r"^refs/heads/", "", target)
+    return branch if target in {"", "HEAD", "@"} else target
+
+
+def check_push(command):
+    for args, folder in git_push_calls(command):
+        flags, positional = set(), []
+        k = 0
+        while k < len(args):
+            arg = args[k]
+            if arg == "--":
+                positional += args[k + 1:]
+                break
+            if arg.startswith("-"):
+                flags.add(arg.split("=")[0])
+                if arg in PUSH_OPTIONS_WITH_VALUE:
+                    k += 1
+            else:
+                positional.append(arg)
+            k += 1
+
+        if flags & PUSH_EVERYTHING:
+            block("pushing every branch at once (--all/--mirror) includes main. Push a feature branch and open a pull request instead.")
+
+        branch = current_branch(folder)
+        # The first word is the remote (e.g. origin), unless --repo already named it.
+        refspecs = positional if "--repo" in flags else positional[1:]
+        if not refspecs:
+            if "--tags" in flags:  # `git push origin --tags` sends tags only
+                continue
+            refspecs = [branch]
+        for refspec in refspecs:
+            target = push_destination(refspec, branch)
+            if target in PROTECTED_BRANCHES:
+                block(f"pushing to '{target}'. Push a feature branch and open a pull request instead.")
 
 
 def check_bash(command):
@@ -63,13 +169,7 @@ def check_bash(command):
             block(f"{why}. Ask the owner to do this themselves if it's really needed.")
 
     # Git: never push to main/master
-    m = re.search(r"\bgit\s+push\b(.*)", cmd)
-    if m:
-        args = [a for a in m.group(1).split() if not a.startswith("-")]
-        target = args[1] if len(args) >= 2 else current_branch()
-        target = target.split(":")[-1].replace("refs/heads/", "")
-        if target in PROTECTED_BRANCHES or (not args[1:] and current_branch() in PROTECTED_BRANCHES):
-            block(f"pushing to '{target or 'main'}'. Push a feature branch and open a pull request instead.")
+    check_push(command)
 
     # Reading secret files from the shell
     for token in re.findall(r"[^\s'\"<>|;&]+", cmd):
