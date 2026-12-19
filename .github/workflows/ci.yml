@@ -23,6 +23,11 @@ jobs:
           docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 \
             git /repo --redact --no-banner --exit-code 1
 
+      - name: Safety hook tests
+        # The hooks in .claude/hooks/ block pushes to main and mask secrets in the agent log.
+        # These tests prove they still do. Plain Python, nothing to install.
+        run: python3 -m unittest discover -s .claude/hooks/tests -v
+
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"

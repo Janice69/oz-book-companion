@@ -11,22 +11,28 @@ import os
 import re
 import sys
 
+# Order matters: "Bearer <token>" is masked first, and the key=value pattern skips over an auth
+# scheme ("Bearer", "Basic", "token"), so `Authorization: Bearer <token>` hides the token itself,
+# not just the word "Bearer".
 SECRET_PATTERNS = [
-    r"(?i)(api[_-]?key|token|secret|password|passwd|pwd|authorization|cookie)(\s*[:=]\s*|\s+)\S+",
-    r"(?i)bearer\s+\S+",
+    r"(?i)\bbearer\s+[^\s\"',;&|]+",
+    r"(?i)(api[_-]?key|access[_-]?key|token|secret|password|passwd|pwd|authorization|cookie|credential)s?"
+    r"[\"']?(\s*[:=]\s*|\s+)[\"']?((bearer|basic|token|digest)\s+)?[^\s\"',;&|]+",
     r"\b(sk|pk|rk)-[A-Za-z0-9_-]{12,}",
     r"\bgh[pousr]_[A-Za-z0-9]{20,}",
     r"\bgithub_pat_[A-Za-z0-9_]{20,}",
     r"\bAKIA[0-9A-Z]{16}\b",
     r"://[^/\s:@]+:[^/\s@]+@",
 ]
+MAX_LENGTH = 300
 
 
 def mask(text):
-    text = str(text)[:300]
+    """Hide secrets, then shorten. Masking first means a secret cut in half by the limit still gets caught."""
+    text = str(text)
     for pattern in SECRET_PATTERNS:
         text = re.sub(pattern, "<REDACTED>", text)
-    return text
+    return text[:MAX_LENGTH]
 
 
 def main():
