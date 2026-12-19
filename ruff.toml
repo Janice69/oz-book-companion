@@ -1,0 +1,4 @@
+# Lint rules CI checks. Pinned to the classic error set so a new ruff release
+# can't turn CI red on unchanged code; widen deliberately when you want more.
+[lint]
+select = ["E4", "E7", "E9", "F"]

@@ -1,0 +1,38 @@
+name: Bug
+description: Something isn't working the way it should
+labels: [bug, needs-triage, claude]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen again
+      placeholder: |
+        1. Go to …
+        2. Click …
+        3. See …
+    validations: { required: true }
+  - type: input
+    id: when
+    attributes:
+      label: When it started, and where (local / staging / production)
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots or log lines
+      description: Remove passwords, tokens and personal data first.
+  - type: dropdown
+    id: severity
+    attributes:
+      label: How bad is it?
+      options: ["Blocks users / data wrong (urgent)", "Annoying but there's a workaround", "Cosmetic"]
+    validations: { required: true }

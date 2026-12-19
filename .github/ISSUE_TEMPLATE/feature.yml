@@ -1,0 +1,36 @@
+name: Feature
+description: Something new the app should do
+labels: [feature, needs-triage, claude]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can't users do today, and why does it matter?
+    validations: { required: true }
+  - type: textarea
+    id: users
+    attributes:
+      label: Who it's for
+      placeholder: "As a <type of user>, I want to <goal>, so that <benefit>"
+    validations: { required: true }
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How will we know it's done? One checkable line each.
+      placeholder: |
+        - [ ] A user can …
+        - [ ] When … then …
+    validations: { required: true }
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What this feature will NOT do
+  - type: dropdown
+    id: data
+    attributes:
+      label: Does it touch personal data?
+      options: ["No", "Yes", "Not sure"]
+    validations: { required: true }

@@ -19,7 +19,7 @@ This is a learning and portfolio project. The browser interface uses HTML, CSS, 
 Open PowerShell and run:
 
 ```powershell
-cd "C:\Users\Janice\OneDrive\Documents\ChatGPT\RAG"
+cd oz-book-companion
 powershell -ExecutionPolicy Bypass -File .\start.ps1
 ```
 
@@ -88,3 +88,11 @@ The quality check asks four book questions and checks that the answers mention e
 The models run on the local CPU. This keeps the demo independent of an API key, but answers may be slow and the small generator can miss details or phrase a response poorly. A cited passage is useful evidence, but readers should still check it. Questions work best when they ask directly about people, places, or events in the book. The conversation is held in the browser and is cleared when refreshed or when **New chat** is selected.
 
 The included text file retains its Project Gutenberg attribution and license information. The story text is used for this book companion.
+
+## Built with AI agents
+
+This repo uses an agentic workflow: guardrails and stage commands for Claude Code in
+`.claude/`, the rules agents follow in `CLAUDE.md`, and CI that re-checks every pull request.
+Opening a GitHub issue with the `claude` label hands it to an agent, which opens a pull
+request for review. See [HOW-TO-USE.md](HOW-TO-USE.md).
+
