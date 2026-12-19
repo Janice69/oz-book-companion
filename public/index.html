@@ -11,11 +11,20 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap">
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" type="module"></script>
+  <link rel="icon" href="/art/favicon.svg" type="image/svg+xml">
 </head>
 <body>
   <a class="skip" href="#main">Skip to the game</a>
   <header class="masthead">
+    <div class="skyline" aria-hidden="true"></div>
+    <div class="fog fog-1" aria-hidden="true"></div>
+    <div class="fog fog-2" aria-hidden="true"></div>
+    <button id="music" class="music" type="button" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>
+      <span>Music off</span>
+    </button>
     <a href="/" class="masthead-title" id="home-link">
+      <svg class="holmes" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 30c0-11 6-18 15-18 7 0 12 4 14 10l6 2-6 2v4c0 8-5 15-12 17v5h-6v-6c-7-2-11-8-11-16z"/><path d="M16 30c4-3 10-4 18-4s14 1 18 4l-2 2c-4-2-9-3-16-3s-12 1-16 3z"/><path d="M44 44c4 0 7 2 8 6h-4c-1-2-2-3-4-3z"/><rect x="50" y="46" width="7" height="5" rx="1"/></svg>
       <span class="masthead-kicker">The Baker Street Gazette</span>
       <span class="masthead-name">Solve the Case</span>
     </a>
@@ -29,6 +38,12 @@
         <h1 id="cases-heading">Three cases await, detective.</h1>
         <p>Read the case file. Question the people involved, who answer only from what happened in Conan Doyle's stories. Every slip goes in your notebook. You have <strong>10 questions</strong>. Then name the culprit and say how you know.</p>
       </div>
+      <ol class="how" aria-label="How to play">
+        <li><span class="how-icon" aria-hidden="true">&#128220;</span><strong>Read the case file</strong> to learn what happened and who was there.</li>
+        <li><span class="how-icon" aria-hidden="true">&#128269;</span><strong>Question the people.</strong> Pick one and type a question. You have 10 in all.</li>
+        <li><span class="how-icon" aria-hidden="true">&#9998;</span><strong>Watch your notebook.</strong> Clues are written down, with the line from the book, as they slip out.</li>
+        <li><span class="how-icon" aria-hidden="true">&#9878;</span><strong>Accuse.</strong> Name the culprit and the clues that prove it, for up to 100 points.</li>
+      </ol>
       <ol id="case-list" class="case-list" aria-label="Cases"></ol>
     </section>
 
@@ -47,6 +62,7 @@
 
         <section class="interview" aria-labelledby="interview-name">
           <header class="interview-head">
+            <div id="cameo" class="cameo" aria-hidden="true"></div>
             <p class="kicker">Interview</p>
             <h2 id="interview-name">Choose someone to question</h2>
             <p id="interview-role" class="role"></p>
@@ -87,6 +103,7 @@
     <!-- Verdict -->
     <section id="verdict-view" hidden aria-labelledby="verdict-heading">
       <article class="sheet verdict">
+        <div id="verdict-stamp" class="stamp" aria-hidden="true"></div>
         <p class="kicker" id="verdict-kicker"></p>
         <h1 id="verdict-heading"></h1>
         <p class="score"><span id="verdict-score"></span><span class="out-of">/100</span></p>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="A speckled snake winding down a bell-rope beneath a ventilator">
+  <style>.snake{transform-origin:160px 30px;animation:sway 4s ease-in-out infinite}.tongue{animation:flick 1.6s steps(1) infinite}.flame{transform-origin:60px 128px;animation:burn 1.2s ease-in-out infinite alternate}@keyframes sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2.5deg)}}@keyframes flick{0%,60%{opacity:0}61%,80%{opacity:1}}@keyframes burn{from{transform:scale(1,1)}to{transform:scale(.85,1.12)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+  <defs>
+    <radialGradient id="bg2" cx=".5" cy=".2" r=".9"><stop offset="0" stop-color="#3b2f22"/><stop offset="1" stop-color="#120f0b"/></radialGradient>
+    <pattern id="spots" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#c9a24a"/><circle cx="3" cy="3" r="2" fill="#5a3b14"/><circle cx="8" cy="8" r="1.6" fill="#5a3b14"/></pattern>
+  </defs>
+  <rect width="320" height="180" fill="url(#bg2)"/>
+  <!-- ventilator grille -->
+  <rect x="140" y="14" width="40" height="22" fill="#1f1a14" stroke="#8a7550" stroke-width="2"/>
+  <path d="M146 18v14M152 18v14M158 18v14M164 18v14M170 18v14M176 18v14" stroke="#8a7550" stroke-width="1.5"/>
+  <!-- bell rope -->
+  <path d="M160 36v118" stroke="#7a1f2b" stroke-width="5"/>
+  <path d="M160 36v118" stroke="#a9792b" stroke-width="5" stroke-dasharray="3 5" opacity=".6"/>
+  <path d="M153 150h14l-3 16h-8z" fill="#a9792b"/>
+  <!-- the band -->
+  <g class="snake">
+    <path fill="none" stroke="url(#spots)" stroke-width="9" stroke-linecap="round" d="M160 30c22 10 22 26 0 36s-22 26 0 36 18 22 4 30"/>
+    <path fill="#c9a24a" d="M164 128c8 2 12 8 8 13-4 4-11 2-13-3z"/>
+    <circle cx="168" cy="134" r="1.3" fill="#120f0b"/>
+    <path class="tongue" d="M170 140l5 6m-5-6l7 3" stroke="#c94135" stroke-width="1.2"/>
+  </g>
+  <!-- candle glow -->
+  <circle cx="60" cy="140" r="40" fill="#f6d58e" opacity=".12"/>
+  <path d="M56 128h8v28h-8z" fill="#efe2c4"/><path class="flame" d="M60 112c5 7 5 12 0 16-5-4-5-9 0-16z" fill="#f6d58e"/>
+</svg>

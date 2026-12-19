@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="A pawnbroker's shop with three gilt balls and a tunnel beneath it toward a bank vault">
+  <style>.tunnel{animation:dig 2.5s linear infinite}.balls{transform-origin:165px 30px;animation:swing 5s ease-in-out infinite}@keyframes dig{to{stroke-dashoffset:-24}}@keyframes swing{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2520"/><stop offset=".62" stop-color="#1b1712"/><stop offset=".62" stop-color="#3a2a1c"/><stop offset="1" stop-color="#22180f"/></linearGradient>
+  </defs>
+  <rect width="320" height="180" fill="url(#bg3)"/>
+  <!-- shop front -->
+  <rect x="34" y="36" width="110" height="76" fill="#efe2c4"/>
+  <rect x="34" y="36" width="110" height="16" fill="#8c1d18"/>
+  <text x="89" y="48" fill="#f3ead7" font-family="Georgia, serif" font-size="9" text-anchor="middle" letter-spacing="1">JABEZ WILSON</text>
+  <rect x="46" y="60" width="38" height="40" fill="#2a2520"/><rect x="96" y="60" width="36" height="52" fill="#5a3b14"/>
+  <!-- three gilt balls -->
+  <path d="M150 30h18" stroke="#a9792b" stroke-width="2"/>
+  <g class="balls" fill="#e3ae36"><circle cx="160" cy="40" r="6"/><circle cx="170" cy="40" r="6"/><circle cx="165" cy="49" r="6"/></g>
+  <!-- bank -->
+  <path d="M206 50l46-20 46 20z" fill="#efe2c4"/>
+  <rect x="210" y="50" width="84" height="62" fill="#e7dbc0"/>
+  <path d="M220 56v50M236 56v50M252 56v50M268 56v50M284 56v50" stroke="#b9a682" stroke-width="5"/>
+  <text x="252" y="46" fill="#4a4136" font-family="Georgia, serif" font-size="7" text-anchor="middle">CITY &amp; SUBURBAN</text>
+  <!-- tunnel being dug -->
+  <path class="tunnel" d="M90 124c30 16 90 20 150 12" fill="none" stroke="#f6d58e" stroke-width="3" stroke-dasharray="6 6" opacity=".8"/>
+  <rect x="236" y="128" width="40" height="28" fill="#120d08" stroke="#a9792b"/>
+  <g fill="#e3ae36"><circle cx="246" cy="146" r="3"/><circle cx="254" cy="148" r="3"/><circle cx="262" cy="145" r="3"/><circle cx="250" cy="140" r="3"/><circle cx="258" cy="140" r="3"/></g>
+  <!-- red hair -->
+  <path d="M60 128c0-12 18-12 18 0" fill="#c94135"/><circle cx="69" cy="134" r="6" fill="#efe2c4"/>
+</svg>

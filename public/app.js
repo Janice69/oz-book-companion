@@ -42,6 +42,7 @@ async function showCases() {
     const cases = await api("/api/cases");
     list.replaceChildren(...cases.map((info) => element("li", {},
       element("article", { className: "case-card" },
+        element("img", { className: "case-art", src: `/art/${info.id}.svg`, alt: "", width: 320, height: 180, loading: "lazy" }),
         element("p", { className: "kicker", textContent: info.difficulty }),
         element("h2", { textContent: info.title }),
         element("p", { className: "case-brief", textContent: info.brief }),
@@ -70,11 +71,16 @@ async function openCase(id) {
   $("#case-brief").textContent = info.brief;
   $("#suspect-list").replaceChildren(...info.suspects.map((suspect) => element("li", {},
     element("button", { className: "suspect", type: "button", onclick: () => selectSuspect(suspect.id) },
-      element("strong", { textContent: suspect.name }), element("span", { textContent: suspect.role })))));
+      element("span", { className: "mini-cameo", textContent: initials(suspect.name), ariaHidden: "true" }),
+      element("strong", { textContent: suspect.name }), element("span", { className: "suspect-role", textContent: suspect.role })))));
   renderBudget();
   renderNotebook();
   selectSuspect(state.selected, false);
   show("case-view");
+}
+
+function initials(name) {
+  return name.replace(/^(Dr|Mr|Mrs|Miss)\.?\s+/, "").replace(/^The\s+/, "").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 }
 
 function suspectById(id) { return current.info.suspects.find((s) => s.id === id); }
@@ -88,6 +94,11 @@ function selectSuspect(id, focus = true) {
   const suspect = suspectById(state.selected);
   $("#interview-name").textContent = suspect ? suspect.name : "Choose someone to question";
   $("#interview-role").textContent = suspect ? suspect.role : "Pick a person from the case file.";
+  const cameo = $("#cameo");
+  cameo.textContent = suspect ? initials(suspect.name) : "?";
+  cameo.classList.remove("enter");
+  void cameo.offsetWidth; // restart the entrance animation
+  cameo.classList.add("enter");
   const transcript = $("#transcript");
   transcript.replaceChildren();
   if (suspect) {
@@ -194,6 +205,10 @@ $("#accuse-form").addEventListener("submit", async (event) => {
 
 function showVerdict(result) {
   $("#verdict-kicker").textContent = result.correct ? "Case closed" : result.accomplice ? "Half right" : "The wrong man";
+  const stamp = $("#verdict-stamp");
+  stamp.textContent = result.correct ? "Solved" : result.accomplice ? "Half solved" : "Unsolved";
+  stamp.className = `stamp ${result.correct ? "stamp-good" : "stamp-bad"}`;
+  if (result.correct) playSting();
   $("#verdict-heading").textContent = result.rank;
   $("#verdict-score").textContent = result.score;
   $("#verdict-explanation").textContent = result.correct
@@ -212,6 +227,28 @@ function showVerdict(result) {
 }
 
 $("#play-again").addEventListener("click", () => { location.hash = "#/"; });
+
+// ----- Music (off by default; only shown if the track exists) -----
+let theme = null;
+let sting = null;
+let musicOn = false;
+fetch("/audio/tracks.json").then((r) => r.json()).then((tracks) => {
+  if (!tracks.theme) return;
+  theme = Object.assign(new Audio(`/audio/${tracks.theme}`), { loop: true, volume: 0.35 });
+  if (tracks.solved) sting = Object.assign(new Audio(`/audio/${tracks.solved}`), { volume: 0.5 });
+  $("#music").hidden = false;
+}).catch(() => {});
+$("#music").addEventListener("click", async () => {
+  if (!theme) return;
+  musicOn = !musicOn;
+  $("#music").setAttribute("aria-pressed", String(musicOn));
+  $("#music span").textContent = musicOn ? "Music on" : "Music off";
+  if (musicOn) await theme.play().catch(() => {});
+  else theme.pause();
+});
+function playSting() {
+  if (musicOn && sting) sting.play().catch(() => {});
+}
 
 // ----- Routing -----
 function route() {
