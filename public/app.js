@@ -47,7 +47,7 @@ async function showCases() {
         element("h2", { textContent: info.title }),
         element("p", { className: "case-brief", textContent: info.brief }),
         element("p", { className: "meta", textContent: `${info.suspects.length} people · ${info.questions} questions` }),
-        element("a", { className: "button", href: `#/case/${info.id}`, textContent: "Open the case file" })))));
+        element("a", { className: "button", href: `#case-${info.id}`, textContent: "Open the case file" })))));
   } catch (error) {
     list.replaceChildren(element("li", { className: "empty", textContent: error.message }));
   }
@@ -60,7 +60,7 @@ async function openCase(id) {
       const info = await api(`/api/cases/${id}`);
       current = { info, state: loadState(info) };
     } catch {
-      location.hash = "#/";
+      location.hash = "";
       return;
     }
   }
@@ -178,8 +178,8 @@ $("#question").addEventListener("keydown", (event) => {
 });
 
 // ----- Accusation and verdict -----
-$("#accuse-open").addEventListener("click", () => { location.hash = `#/case/${current.info.id}/accuse`; });
-$("#accuse-cancel").addEventListener("click", () => { location.hash = `#/case/${current.info.id}`; });
+$("#accuse-open").addEventListener("click", () => { location.hash = `#accuse-${current.info.id}`; });
+$("#accuse-cancel").addEventListener("click", () => { location.hash = `#case-${current.info.id}`; });
 
 function showAccuse() {
   $("#accuse-choices").replaceChildren(...current.info.suspects.map((suspect) => element("label", {},
@@ -226,7 +226,7 @@ function showVerdict(result) {
   show("verdict-view");
 }
 
-$("#play-again").addEventListener("click", () => { location.hash = "#/"; });
+$("#play-again").addEventListener("click", () => { location.hash = ""; route(); });
 
 // ----- Music (off by default; only shown if the track exists) -----
 let theme = null;
@@ -251,16 +251,15 @@ function playSting() {
 }
 
 // ----- Routing -----
+// Views are plain hash names: #case-<id> and #accuse-<id>.
 function route() {
-  const [, page, id, sub] = location.hash.split("/");
-  if (page === "case" && id) {
-    if (sub === "accuse") {
-      if (current?.info.id === id) return showAccuse();
-      location.hash = `#/case/${id}`;
-      return;
-    }
-    return openCase(id);
+  const [, page, id] = location.hash.match(/^#(case|accuse)-([a-z0-9-]+)$/) ?? [];
+  if (page === "accuse") {
+    if (current?.info.id === id) return showAccuse();
+    location.hash = `#case-${id}`;
+    return;
   }
+  if (page === "case") return openCase(id);
   document.title = "Solve the Case · A Sherlock Holmes game";
   showCases();
 }
