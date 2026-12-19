@@ -42,6 +42,9 @@ starting the agent, remove the `claude` label before submitting, or use a blank 
 Only people with write access to the repo can start it, so strangers' issues on a public repo
 won't spend your budget.
 
+If CI fails on a pull request Claude opened, `.github/workflows/ci-autofix.yml` asks Claude to
+fix it on the same branch, at most 3 times. The whole flow is drawn in `docs/workflow.md`.
+
 **One-time setup per repo:**
 1. Install the Claude GitHub app on the repo: <https://github.com/apps/claude>
 2. In the repo's **Settings → Secrets and variables → Actions**, add **one** secret:
