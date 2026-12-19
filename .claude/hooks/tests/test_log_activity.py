@@ -94,14 +94,18 @@ class OtherSecrets(LogActivityTestCase):
                 self.assertSecretHidden(command)
 
     def test_cookie_given_as_a_command_option_is_hidden(self):
-        for command in [f"curl --cookie session={FAKE_SECRET} https://example.com",
-                        f"curl --cookie 'session={FAKE_SECRET}' https://example.com"]:
+        for command in [
+            f"curl --cookie session={FAKE_SECRET} https://example.com",  # gitleaks:allow (fake secret)
+            f"curl --cookie 'session={FAKE_SECRET}' https://example.com",  # gitleaks:allow (fake secret)
+        ]:
             with self.subTest(command=command):
                 self.assertSecretHidden(command)
 
     def test_user_and_password_option_is_hidden(self):
-        for command in [f"curl -u admin:{FAKE_SECRET} https://example.com",
-                        f"curl --user 'admin:{FAKE_SECRET}' https://example.com"]:
+        for command in [
+            f"curl -u admin:{FAKE_SECRET} https://example.com",  # gitleaks:allow (fake secret)
+            f"curl --user 'admin:{FAKE_SECRET}' https://example.com",  # gitleaks:allow (fake secret)
+        ]:
             with self.subTest(command=command):
                 self.assertSecretHidden(command)
 
